@@ -73,6 +73,7 @@ import com.chicoestudioso.listapp.data.RecipePrompt
 import com.chicoestudioso.listapp.data.RecipeViewModel
 import com.chicoestudioso.listapp.ui.components.RecipeDetailScreen
 import com.chicoestudioso.listapp.ui.components.RecipeEditorScreen
+import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -95,6 +96,7 @@ enum class RecipeSort(val label: String) {
 @Composable
 fun RecipesScreen(
     viewModel: RecipeViewModel,
+    onThemePicker: () -> Unit,
     onSettings: () -> Unit
 ) {
     val comic = LocalComicColors.current
@@ -189,6 +191,7 @@ fun RecipesScreen(
                     actionIconContentColor = comic.ink
                 ),
                 actions = {
+                    ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Ajustes")
                     }

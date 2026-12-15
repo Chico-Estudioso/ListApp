@@ -4,7 +4,7 @@ Aplicación Android para crear listas de objetivos y marcarlos como completados 
 una **notificación desplegable con checkboxes**, un **widget de inicio** o la propia app.
 
 Estética informal tipo cómic: papel crema, tinta oscura y colores pop, con modo oscuro
-y 4 paletas seleccionables.
+y 5 paletas seleccionables.
 
 ## Funcionalidades
 
@@ -19,7 +19,9 @@ y 4 paletas seleccionables.
 - **Búsqueda** por título, categoría, etiqueta o subtarea.
 - **Etiquetas** por objetivo.
 - **Orden manual arrastrando** (además de prioridad, fecha y título).
-- **Modo oscuro** y paletas cómic: Clásico, Neón, Pastel y Retro.
+- **Modo oscuro** y paletas cómic: Clásico, Neón, Pastel, Retro y Océano. El botón **🎨** de
+  la barra superior de cada pestaña principal abre un selector visual con muestras de color,
+  cambio de modo oscuro y vista previa en directo.
 - **Accesibilidad**: descripciones para TalkBack en notificaciones, widget y controles; acciones
   personalizadas para mover objetivos arriba/abajo sin arrastrar; botones de 48 dp; opciones
   **Texto grande** y **Alto contraste** en Ajustes.
@@ -119,8 +121,8 @@ Verificación estática:
 4. Para publicar en GitHub Releases:
 
    ```bash
-   gh release create v0.10.0 app/build/outputs/apk/release/app-release.apk \
-     --title "ListApp 0.10.0" --notes "Notas de la versión."
+   gh release create v0.11.0 app/build/outputs/apk/release/app-release.apk \
+     --title "ListApp 0.11.0" --notes "Notas de la versión."
    ```
 
 La versión se define en `app/build.gradle.kts` con `versionCode` (entero que debe
@@ -149,8 +151,8 @@ ofrecerá a los usuarios.
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
   - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas), `NotesScreen`,
     `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`, `StatsScreen`, `components/`
-    (tarjeta, editores, detalle de receta con páginas, subtareas, adjuntos, ajustes) y
-    `theme/` (paletas, modo oscuro y alto contraste).
+    (tarjeta, editores, detalle de receta con páginas, subtareas, adjuntos, ajustes, selector
+    de colores) y `theme/` (paletas, modo oscuro y alto contraste).
 - `app/src/main/res/layout/notification_*.xml` y `widget_*.xml`: layouts `RemoteViews`.
 - `app/src/main/res/xml/goals_widget_info.xml` y `file_paths.xml`: widget y `FileProvider`.
 

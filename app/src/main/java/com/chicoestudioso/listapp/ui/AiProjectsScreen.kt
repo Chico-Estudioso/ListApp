@@ -61,6 +61,7 @@ import com.chicoestudioso.listapp.data.AiProjectStatus
 import com.chicoestudioso.listapp.data.AiProjectViewModel
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.ui.components.AiProjectEditorScreen
+import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import java.text.SimpleDateFormat
@@ -81,6 +82,7 @@ enum class AiProjectFilter(val label: String, val status: AiProjectStatus?) {
 fun AiProjectsScreen(
     viewModel: AiProjectViewModel,
     templateViewModel: AiTemplateViewModel,
+    onThemePicker: () -> Unit,
     onSettings: () -> Unit
 ) {
     val comic = LocalComicColors.current
@@ -161,6 +163,7 @@ fun AiProjectsScreen(
                     ) {
                         Text("Plantillas", color = comic.ink)
                     }
+                    ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Ajustes")
                     }
