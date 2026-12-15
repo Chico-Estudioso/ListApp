@@ -1,0 +1,7 @@
+<resources>
+    <color name="ic_launcher_background">#FFC93C</color>
+    <color name="notification_paper">#FFFFF8E7</color>
+    <color name="notification_ink">#FF1B1B2F</color>
+    <color name="notification_muted">#FF6B6B80</color>
+    <color name="notification_green">#FF2EC4B6</color>
+</resources>
