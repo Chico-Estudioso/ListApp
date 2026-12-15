@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.GoalRepository
@@ -45,7 +47,10 @@ import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 fun SettingsDialog(
     darkMode: Boolean,
     palette: ComicPalette,
+    largeText: Boolean,
+    highContrast: Boolean,
     onThemeChange: (Boolean, ComicPalette) -> Unit,
+    onAccessibilityChange: (Boolean, Boolean) -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
     onDismiss: () -> Unit
@@ -58,6 +63,8 @@ fun SettingsDialog(
     var minute by remember { mutableIntStateOf(AppSettings.reminderMinute(context)) }
     var darkModeState by remember { mutableStateOf(darkMode) }
     var paletteState by remember { mutableStateOf(palette) }
+    var largeTextState by remember { mutableStateOf(largeText) }
+    var highContrastState by remember { mutableStateOf(highContrast) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -157,6 +164,47 @@ fun SettingsDialog(
                 }
 
                 Spacer(Modifier.height(16.dp))
+                Text("Accesibilidad", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Texto grande", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Aumenta el tamaño del texto un 25 %",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = comic.muted
+                        )
+                    }
+                    Switch(
+                        checked = largeTextState,
+                        onCheckedChange = { largeTextState = it },
+                        modifier = Modifier.semantics { contentDescription = "Texto grande" }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Alto contraste", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Colores más marcados para ver mejor",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = comic.muted
+                        )
+                    }
+                    Switch(
+                        checked = highContrastState,
+                        onCheckedChange = { highContrastState = it },
+                        modifier = Modifier.semantics { contentDescription = "Alto contraste" }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Con TalkBack puedes usar las acciones de accesibilidad de cada objetivo para moverlo arriba o abajo sin arrastrar. Los botones tienen objetivos táctiles de 48 dp.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+
+                Spacer(Modifier.height(16.dp))
                 Text("Copia de seguridad", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
@@ -165,14 +213,14 @@ fun SettingsDialog(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Exportar guarda un JSON; importar reemplaza los objetivos actuales.",
+                    "Exportar guarda un JSON con objetivos, notas y proyectos IA; importar reemplaza los datos actuales. Los adjuntos no se copian dentro del JSON.",
                     style = MaterialTheme.typography.bodySmall,
                     color = comic.muted
                 )
 
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Toca los checkboxes de la notificación desplegada para marcar objetivos completados.",
+                    "Toca los checkboxes de la notificación desplegada para marcar objetivos completados. La notificación y el widget incluyen descripciones para TalkBack.",
                     style = MaterialTheme.typography.bodySmall,
                     color = comic.muted
                 )
@@ -183,6 +231,7 @@ fun SettingsDialog(
                 AppSettings.setReminder(context, reminderEnabled, hour, minute)
                 ReminderScheduler.apply(context)
                 onThemeChange(darkModeState, paletteState)
+                onAccessibilityChange(largeTextState, highContrastState)
                 onDismiss()
             }) {
                 Text("Guardar")

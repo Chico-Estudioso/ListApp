@@ -103,11 +103,34 @@ private val RetroDark = ComicColors(
     isDark = true
 )
 
-fun comicColorsFor(palette: ComicPalette, darkMode: Boolean): ComicColors = when (palette) {
-    ComicPalette.CLASSIC -> if (darkMode) ClassicDark else ClassicLight
-    ComicPalette.NEON -> if (darkMode) NeonDark else NeonLight
-    ComicPalette.PASTEL -> if (darkMode) PastelDark else PastelLight
-    ComicPalette.RETRO -> if (darkMode) RetroDark else RetroLight
+private val HighContrastLight = ComicColors(
+    ink = Color(0xFF000000), paper = Color(0xFFFFFFFF), yellow = Color(0xFFFFE600),
+    pink = Color(0xFFB0004F), blue = Color(0xFF0033CC), green = Color(0xFF006B54),
+    orange = Color(0xFF8A3B00), purple = Color(0xFF4B1D8F), danger = Color(0xFFB00020),
+    card = Color(0xFFFFFFFF), cardCompleted = Color(0xFFEDEDED), muted = Color(0xFF2B2B2B),
+    isDark = false
+)
+
+private val HighContrastDark = ComicColors(
+    ink = Color(0xFFFFFFFF), paper = Color(0xFF000000), yellow = Color(0xFFFFEA00),
+    pink = Color(0xFFFF80AB), blue = Color(0xFF82B1FF), green = Color(0xFF69F0AE),
+    orange = Color(0xFFFFB74D), purple = Color(0xFFCE93D8), danger = Color(0xFFFF5252),
+    card = Color(0xFF111111), cardCompleted = Color(0xFF1F1F1F), muted = Color(0xFFD6D6D6),
+    isDark = true
+)
+
+fun comicColorsFor(
+    palette: ComicPalette,
+    darkMode: Boolean,
+    highContrast: Boolean = false
+): ComicColors {
+    if (highContrast) return if (darkMode) HighContrastDark else HighContrastLight
+    return when (palette) {
+        ComicPalette.CLASSIC -> if (darkMode) ClassicDark else ClassicLight
+        ComicPalette.NEON -> if (darkMode) NeonDark else NeonLight
+        ComicPalette.PASTEL -> if (darkMode) PastelDark else PastelLight
+        ComicPalette.RETRO -> if (darkMode) RetroDark else RetroLight
+    }
 }
 
 val LocalComicColors = staticCompositionLocalOf { ClassicLight }
@@ -152,9 +175,10 @@ private val ComicShapes = Shapes(
 fun ListAppTheme(
     darkMode: Boolean = false,
     palette: ComicPalette = ComicPalette.CLASSIC,
+    highContrast: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val comic = comicColorsFor(palette, darkMode)
+    val comic = comicColorsFor(palette, darkMode, highContrast)
 
     val colorScheme = if (darkMode) {
         darkColorScheme(

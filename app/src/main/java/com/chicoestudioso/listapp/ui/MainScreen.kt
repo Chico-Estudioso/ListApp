@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,10 +23,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
@@ -44,6 +47,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -65,19 +71,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chicoestudioso.listapp.data.AiProjectViewModel
+import com.chicoestudioso.listapp.data.BackupJson
 import com.chicoestudioso.listapp.data.Goal
-import com.chicoestudioso.listapp.data.GoalJson
 import com.chicoestudioso.listapp.data.GoalViewModel
+import com.chicoestudioso.listapp.data.NoteViewModel
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.ui.components.GoalCard
 import com.chicoestudioso.listapp.ui.components.GoalEditorDialog
 import com.chicoestudioso.listapp.ui.components.SettingsDialog
 import com.chicoestudioso.listapp.ui.components.SubtasksDialog
-import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 
@@ -94,17 +103,31 @@ enum class SortMode(val label: String) {
     TITLE("Título")
 }
 
+enum class MainTab(val label: String) {
+    GOALS("Objetivos"),
+    NOTES("Notas"),
+    AI("Proyectos IA")
+}
+
 @Composable
 fun MainScreen(
     darkMode: Boolean,
     palette: ComicPalette,
+    largeText: Boolean,
+    highContrast: Boolean,
     onThemeChange: (Boolean, ComicPalette) -> Unit,
-    viewModel: GoalViewModel = viewModel()
+    onAccessibilityChange: (Boolean, Boolean) -> Unit,
+    viewModel: GoalViewModel = viewModel(),
+    noteViewModel: NoteViewModel = viewModel(),
+    aiProjectViewModel: AiProjectViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
     val goals by viewModel.goals.collectAsState()
+    val notes by noteViewModel.notes.collectAsState()
+    val aiProjects by aiProjectViewModel.projects.collectAsState()
 
+    var tab by rememberSaveable { mutableStateOf(MainTab.GOALS) }
     var filter by rememberSaveable { mutableStateOf(GoalFilter.ALL) }
     var categoryFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -123,12 +146,12 @@ fun MainScreen(
         if (uri != null) {
             val result = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { output ->
-                    output.write(GoalJson.encode(goals).toByteArray(Charsets.UTF_8))
+                    output.write(BackupJson.encode(goals, notes, aiProjects).toByteArray(Charsets.UTF_8))
                 } ?: error("Sin salida")
             }
             Toast.makeText(
                 context,
-                if (result.isSuccess) "Copia exportada" else "No se pudo exportar",
+                if (result.isSuccess) "Copia exportada (objetivos, notas y proyectos IA)" else "No se pudo exportar",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -142,13 +165,19 @@ fun MainScreen(
                 context.contentResolver.openInputStream(uri)
                     ?.bufferedReader()
                     ?.use { it.readText() }
-                    ?.let { GoalJson.decode(it) }
+                    ?.let { BackupJson.decode(it) }
             }.getOrNull()
             if (imported == null) {
                 Toast.makeText(context, "Archivo no válido", Toast.LENGTH_SHORT).show()
             } else {
-                viewModel.replaceAll(imported)
-                Toast.makeText(context, "Importados ${imported.size} objetivos", Toast.LENGTH_SHORT).show()
+                viewModel.replaceAll(imported.goals)
+                noteViewModel.replaceAll(imported.notes)
+                aiProjectViewModel.replaceAll(imported.aiProjects)
+                Toast.makeText(
+                    context,
+                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas y ${imported.aiProjects.size} proyectos IA",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
@@ -189,59 +218,119 @@ fun MainScreen(
 
     Scaffold(
         containerColor = comic.paper,
-        topBar = {
-            ComicTopBar(
-                onNotify = { NotificationHelper.showGoalsNotification(context, goals) },
-                onStats = { showStats = true },
-                onSettings = { showSettings = true },
-                onClearCompleted = { showClearConfirm = true }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    editing = null
-                    showEditor = true
-                },
-                containerColor = comic.pink,
-                contentColor = Color.White
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Añadir objetivo")
+        bottomBar = {
+            NavigationBar(containerColor = comic.card) {
+                val itemColors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = comic.ink,
+                    selectedTextColor = comic.ink,
+                    indicatorColor = comic.yellow,
+                    unselectedIconColor = comic.muted,
+                    unselectedTextColor = comic.muted
+                )
+                NavigationBarItem(
+                    selected = tab == MainTab.GOALS,
+                    onClick = { tab = MainTab.GOALS },
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    label = { Text(MainTab.GOALS.label) },
+                    colors = itemColors
+                )
+                NavigationBarItem(
+                    selected = tab == MainTab.NOTES,
+                    onClick = { tab = MainTab.NOTES },
+                    icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    label = { Text(MainTab.NOTES.label) },
+                    colors = itemColors
+                )
+                NavigationBarItem(
+                    selected = tab == MainTab.AI,
+                    onClick = { tab = MainTab.AI },
+                    icon = { Icon(Icons.Default.Build, contentDescription = null) },
+                    label = { Text(MainTab.AI.label) },
+                    colors = itemColors
+                )
             }
         }
-    ) { innerPadding ->
-        Column(
+    ) { rootPadding ->
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(rootPadding)
         ) {
-            StatsCard(goals)
-            SearchField(query = query, onQueryChange = { query = it })
-            FiltersRow(
-                filter = filter,
-                onFilter = { filter = it },
-                categories = categories,
-                categoryFilter = categoryFilter,
-                onCategory = { categoryFilter = it },
-                sortMode = sortMode,
-                onSortMode = { sortMode = it }
-            )
+            when (tab) {
+                MainTab.GOALS -> {
+                    Scaffold(
+                        containerColor = comic.paper,
+                        topBar = {
+                            ComicTopBar(
+                                onNotify = { NotificationHelper.showGoalsNotification(context, goals) },
+                                onStats = { showStats = true },
+                                onSettings = { showSettings = true },
+                                onClearCompleted = { showClearConfirm = true }
+                            )
+                        },
+                        floatingActionButton = {
+                            FloatingActionButton(
+                                onClick = {
+                                    editing = null
+                                    showEditor = true
+                                },
+                                containerColor = comic.pink,
+                                contentColor = Color.White
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = "Añadir objetivo")
+                            }
+                        }
+                    ) { innerPadding ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+                            StatsCard(goals)
+                            SearchField(query = query, onQueryChange = { query = it })
+                            FiltersRow(
+                                filter = filter,
+                                onFilter = { filter = it },
+                                categories = categories,
+                                categoryFilter = categoryFilter,
+                                onCategory = { categoryFilter = it },
+                                sortMode = sortMode,
+                                onSortMode = { sortMode = it }
+                            )
 
-            if (filtered.isEmpty()) {
-                EmptyState(isSearching = query.isNotBlank())
-            } else {
-                ReorderableGoalsList(
-                    goals = filtered,
-                    reorderEnabled = sortMode == SortMode.MANUAL,
-                    onMove = { from, to -> viewModel.moveGoal(from, to) },
-                    onToggle = { viewModel.toggleGoal(it.id) },
-                    onEdit = {
-                        editing = it
-                        showEditor = true
-                    },
-                    onDelete = { deleting = it },
-                    onSubtasks = { subtasksGoalId = it.id }
-                )
+                            if (filtered.isEmpty()) {
+                                EmptyState(isSearching = query.isNotBlank())
+                            } else {
+                                ReorderableGoalsList(
+                                    goals = filtered,
+                                    reorderEnabled = sortMode == SortMode.MANUAL,
+                                    onMove = { from, to -> viewModel.moveGoal(from, to) },
+                                    onToggle = { viewModel.toggleGoal(it.id) },
+                                    onEdit = {
+                                        editing = it
+                                        showEditor = true
+                                    },
+                                    onDelete = { deleting = it },
+                                    onSubtasks = { subtasksGoalId = it.id }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                MainTab.NOTES -> {
+                    NotesScreen(
+                        viewModel = noteViewModel,
+                        onSettings = { showSettings = true }
+                    )
+                }
+
+                MainTab.AI -> {
+                    AiProjectsScreen(
+                        viewModel = aiProjectViewModel,
+                        onSettings = { showSettings = true }
+                    )
+                }
             }
         }
     }
@@ -269,7 +358,10 @@ fun MainScreen(
         SettingsDialog(
             darkMode = darkMode,
             palette = palette,
+            largeText = largeText,
+            highContrast = highContrast,
             onThemeChange = onThemeChange,
+            onAccessibilityChange = onAccessibilityChange,
             onExport = {
                 showSettings = false
                 exportLauncher.launch("listapp-backup-${System.currentTimeMillis()}.json")
@@ -411,7 +503,10 @@ private fun StatsCard(goals: List<Goal>) {
                 progress = { fraction },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(14.dp),
+                    .height(14.dp)
+                    .semantics {
+                        contentDescription = "Progreso de objetivos: $done de $total completados"
+                    },
                 color = comic.green,
                 trackColor = comic.yellow.copy(alpha = 0.35f)
             )
@@ -434,7 +529,8 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text("Buscar por título, etiqueta, categoría...") },
+        label = { Text("Buscar objetivos") },
+        placeholder = { Text("Título, etiqueta, categoría...") },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -547,7 +643,7 @@ private fun ReorderableGoalsList(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        itemsIndexed(goals, key = { _, goal -> goal.id }) { _, goal ->
+        itemsIndexed(goals, key = { _, goal -> goal.id }) { index, goal ->
             val isDragging = draggingId == goal.id
             val dragHandleModifier = if (reorderEnabled) {
                 Modifier.pointerInput(goal.id) {
@@ -606,6 +702,16 @@ private fun ReorderableGoalsList(
                 onEdit = { onEdit(goal) },
                 onDelete = { onDelete(goal) },
                 onSubtasks = { onSubtasks(goal) },
+                onMoveUp = if (reorderEnabled && index > 0) {
+                    { onMove(goal.id, goals[index - 1].id) }
+                } else {
+                    null
+                },
+                onMoveDown = if (reorderEnabled && index < goals.lastIndex) {
+                    { onMove(goal.id, goals[index + 1].id) }
+                } else {
+                    null
+                },
                 showDragHandle = reorderEnabled,
                 dragHandleModifier = dragHandleModifier,
                 modifier = Modifier

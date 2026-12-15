@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.Goal
@@ -149,6 +151,10 @@ fun StatsScreen(goals: List<Goal>, onBack: () -> Unit) {
                                             if (stat.count > 0) comic.green else comic.muted.copy(alpha = 0.3f),
                                             RoundedCornerShape(6.dp)
                                         )
+                                        .semantics {
+                                            contentDescription =
+                                                "${stat.label}: ${stat.count} completado(s)"
+                                        }
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
@@ -192,7 +198,11 @@ fun StatsScreen(goals: List<Goal>, onBack: () -> Unit) {
                                     progress = { if (stat.total == 0) 0f else stat.done.toFloat() / stat.total },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(10.dp),
+                                        .height(10.dp)
+                                        .semantics {
+                                            contentDescription =
+                                                "${stat.category}: ${stat.done} de ${stat.total} completados"
+                                        },
                                     color = comic.green,
                                     trackColor = comic.yellow.copy(alpha = 0.3f)
                                 )
@@ -206,7 +216,13 @@ fun StatsScreen(goals: List<Goal>, onBack: () -> Unit) {
                 SectionCard("Rachas de hábitos", comic) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         habits.sortedByDescending { it.streak }.forEach { goal ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.semantics(mergeDescendants = true) {
+                                    contentDescription =
+                                        "${goal.title}, ${goal.recurrence.label}. Racha actual ${goal.streak}, mejor racha ${goal.bestStreak}"
+                                }
+                            ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         goal.title,
@@ -241,6 +257,9 @@ private fun StatTile(label: String, value: String, accent: Color, comic: ComicCo
         modifier = modifier
             .background(accent.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
             .padding(12.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$label: $value"
+            }
     ) {
         Text(value, style = MaterialTheme.typography.headlineMedium, color = accent)
         Text(label, style = MaterialTheme.typography.bodySmall, color = comic.muted)

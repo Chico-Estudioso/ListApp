@@ -39,6 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.Priority
@@ -102,7 +107,12 @@ fun GoalEditorDialog(
                     label = { Text("¿Qué quieres lograr?") },
                     isError = showTitleError,
                     supportingText = if (showTitleError) {
-                        { Text("Escribe un título para el objetivo") }
+                        {
+                            Text(
+                                "Escribe un título para el objetivo",
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            )
+                        }
                     } else {
                         null
                     },
@@ -231,6 +241,10 @@ fun GoalEditorDialog(
                                     if (it.id == subtask.id) it.copy(done = checked) else it
                                 }
                             },
+                            modifier = Modifier.semantics {
+                                contentDescription = "Subtarea ${subtask.title}"
+                                stateDescription = if (subtask.done) "Hecha" else "Pendiente"
+                            },
                             colors = CheckboxDefaults.colors(
                                 checkedColor = comic.green,
                                 checkmarkColor = Color.White,
@@ -245,13 +259,13 @@ fun GoalEditorDialog(
                         )
                         IconButton(
                             onClick = { subtasks = subtasks.filterNot { it.id == subtask.id } },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "Quitar subtarea",
+                                contentDescription = "Quitar subtarea ${subtask.title}",
                                 tint = comic.danger,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -308,6 +322,9 @@ fun GoalEditorDialog(
                         checked = reminderAt != null,
                         onCheckedChange = { enabled ->
                             reminderAt = if (enabled) defaultReminderTime() else null
+                        },
+                        modifier = Modifier.semantics {
+                            contentDescription = "Activar recordatorio del objetivo"
                         }
                     )
                 }
