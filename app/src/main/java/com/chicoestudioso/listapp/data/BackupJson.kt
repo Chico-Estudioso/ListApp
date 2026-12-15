@@ -6,18 +6,25 @@ import org.json.JSONObject
 data class BackupData(
     val goals: List<Goal>,
     val notes: List<Note>,
-    val aiProjects: List<AiProject>
+    val aiProjects: List<AiProject>,
+    /** null si el backup es antiguo y no incluía plantillas IA. */
+    val aiTemplates: List<AiStructureTemplate>? = null
 )
 
 /**
- * Copia de seguridad unificada (objetivos + notas + proyectos IA).
+ * Copia de seguridad unificada (objetivos + notas + proyectos IA + plantillas IA).
  * Compatible con backups antiguos: un array JSON se interpreta como objetivos.
  */
 object BackupJson {
 
-    private const val CURRENT_VERSION = 3
+    private const val CURRENT_VERSION = 4
 
-    fun encode(goals: List<Goal>, notes: List<Note>, aiProjects: List<AiProject>): String =
+    fun encode(
+        goals: List<Goal>,
+        notes: List<Note>,
+        aiProjects: List<AiProject>,
+        aiTemplates: List<AiStructureTemplate>
+    ): String =
         JSONObject().apply {
             put("format", "listapp-backup")
             put("version", CURRENT_VERSION)
@@ -25,6 +32,7 @@ object BackupJson {
             put("goals", JSONArray(GoalJson.encode(goals)))
             put("notes", JSONArray(NoteJson.encode(notes)))
             put("aiProjects", JSONArray(AiProjectJson.encode(aiProjects)))
+            put("aiTemplates", JSONArray(AiTemplateJson.encode(aiTemplates)))
         }.toString(2)
 
     fun decode(raw: String): BackupData? {
@@ -35,14 +43,16 @@ object BackupJson {
                 BackupData(
                     goals = GoalJson.decode(trimmed),
                     notes = emptyList(),
-                    aiProjects = emptyList()
+                    aiProjects = emptyList(),
+                    aiTemplates = null
                 )
             } else {
                 val obj = JSONObject(trimmed)
                 BackupData(
                     goals = obj.optJSONArray("goals")?.let { GoalJson.decode(it.toString()) } ?: emptyList(),
                     notes = obj.optJSONArray("notes")?.let { NoteJson.decode(it.toString()) } ?: emptyList(),
-                    aiProjects = obj.optJSONArray("aiProjects")?.let { AiProjectJson.decode(it.toString()) } ?: emptyList()
+                    aiProjects = obj.optJSONArray("aiProjects")?.let { AiProjectJson.decode(it.toString()) } ?: emptyList(),
+                    aiTemplates = obj.optJSONArray("aiTemplates")?.let { AiTemplateJson.decode(it.toString()) }
                 )
             }
         }.getOrNull()

@@ -34,6 +34,7 @@ data class AiProject(
     val files: List<NoteAttachment> = emptyList(),
     val transcripts: List<AiTranscript> = emptyList(),
     val tags: List<String> = emptyList(),
+    val structureTemplateIds: List<String> = emptyList(),
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 ) {

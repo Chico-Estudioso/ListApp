@@ -11,6 +11,7 @@ import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,6 +79,7 @@ import com.chicoestudioso.listapp.data.AiProject
 import com.chicoestudioso.listapp.data.AiProjectMarkdown
 import com.chicoestudioso.listapp.data.AiProjectStatus
 import com.chicoestudioso.listapp.data.AiStep
+import com.chicoestudioso.listapp.data.AiStructureTemplate
 import com.chicoestudioso.listapp.data.AiTranscript
 import com.chicoestudioso.listapp.data.NoteAttachment
 import com.chicoestudioso.listapp.data.NoteFileStore
@@ -95,6 +97,7 @@ import java.util.UUID
 @Composable
 fun AiProjectEditorScreen(
     project: AiProject?,
+    templates: List<AiStructureTemplate>,
     onBack: () -> Unit,
     onSave: (AiProject) -> Unit,
     onDelete: (AiProject) -> Unit,
@@ -116,6 +119,9 @@ fun AiProjectEditorScreen(
     var ideaInput by remember(project?.id) { mutableStateOf("") }
     var tags by remember(project?.id) { mutableStateOf(project?.tags ?: emptyList()) }
     var tagInput by remember(project?.id) { mutableStateOf("") }
+    var structureTemplateIds by remember(project?.id) {
+        mutableStateOf(project?.structureTemplateIds ?: emptyList())
+    }
     var files by remember(project?.id) { mutableStateOf(project?.files ?: emptyList()) }
     var transcripts by remember(project?.id) { mutableStateOf(project?.transcripts ?: emptyList()) }
     var newAttachmentPaths by remember(project?.id) { mutableStateOf(emptySet<String>()) }
@@ -177,9 +183,18 @@ fun AiProjectEditorScreen(
             files = files,
             transcripts = transcripts,
             tags = finalTags,
+            structureTemplateIds = structureTemplateIds,
             createdAt = project?.createdAt ?: now,
             updatedAt = now
         )
+    }
+
+    fun toggleTemplate(templateId: String) {
+        structureTemplateIds = if (templateId in structureTemplateIds) {
+            structureTemplateIds - templateId
+        } else {
+            structureTemplateIds + templateId
+        }
     }
 
     fun removeAttachment(attachment: NoteAttachment) {
@@ -332,7 +347,10 @@ fun AiProjectEditorScreen(
             return
         }
         val current = buildProject()
-        pendingExportMarkdown = AiProjectMarkdown.build(current)
+        pendingExportMarkdown = AiProjectMarkdown.build(
+            current,
+            templates.filter { it.id in structureTemplateIds }
+        )
         markdownExportLauncher.launch(AiProjectMarkdown.fileName(current))
     }
 
@@ -451,6 +469,59 @@ fun AiProjectEditorScreen(
                 minLines = 4,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Text("Plantillas de estructura vinculadas", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Las plantillas marcadas se añadirán automáticamente al exportar el Markdown de este proyecto.",
+                style = MaterialTheme.typography.bodySmall,
+                color = comic.muted
+            )
+            if (templates.isEmpty()) {
+                Text(
+                    "No hay plantillas todavía. Créalas desde Proyectos IA → Plantillas.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+            } else {
+                templates.forEach { template ->
+                    val selected = template.id in structureTemplateIds
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable { toggleTemplate(template.id) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = selected,
+                            onCheckedChange = { toggleTemplate(template.id) },
+                            modifier = Modifier.semantics {
+                                contentDescription = "Vincular plantilla ${template.title}"
+                                stateDescription = if (selected) "Vinculada" else "No vinculada"
+                            },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = comic.green,
+                                checkmarkColor = Color.White,
+                                uncheckedColor = comic.ink
+                            )
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = template.title.ifBlank { "Plantilla sin título" },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = comic.ink,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = template.content.replace('\n', ' ').take(90),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = comic.muted,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
 
             Text("Etiquetas", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -721,7 +792,10 @@ fun AiProjectEditorScreen(
             OutlinedButton(
                 onClick = {
                     val current = buildProject()
-                    markdownPreview = AiProjectMarkdown.build(current)
+                    markdownPreview = AiProjectMarkdown.build(
+                        current,
+                        templates.filter { it.id in structureTemplateIds }
+                    )
                     showMarkdownPreview = true
                 },
                 modifier = Modifier.fillMaxWidth()

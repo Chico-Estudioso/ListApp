@@ -18,6 +18,7 @@ object AiProjectJson {
                     put("createdAt", project.createdAt)
                     put("updatedAt", project.updatedAt)
                     put("tags", JSONArray(project.tags))
+                    put("structureTemplateIds", JSONArray(project.structureTemplateIds))
                     put(
                         "steps",
                         JSONArray().apply {
@@ -82,6 +83,9 @@ object AiProjectJson {
                     files = AttachmentJson.decode(obj.optJSONArray("files")),
                     transcripts = parseTranscripts(obj.optJSONArray("transcripts")),
                     tags = NoteJson.parseStringList(obj.optJSONArray("tags")),
+                    structureTemplateIds = NoteJson.parseStringList(
+                        obj.optJSONArray("structureTemplateIds")
+                    ),
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                     updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
                 )
