@@ -27,6 +27,25 @@ data class UpdateInfo(
 
 class UpdateException(message: String) : Exception(message)
 
+sealed interface InstallAttempt {
+    data object Started : InstallAttempt
+    data object NeedsPermission : InstallAttempt
+    data class Failed(val message: String) : InstallAttempt
+}
+
+/** Intenta abrir el instalador del sistema con el APK descargado. */
+fun attemptInstallUpdate(context: Context, file: File): InstallAttempt {
+    if (!AppUpdater.canInstallPackages(context)) return InstallAttempt.NeedsPermission
+    return runCatching { AppUpdater.launchInstaller(context, file) }.fold(
+        onSuccess = { InstallAttempt.Started },
+        onFailure = { error ->
+            InstallAttempt.Failed(
+                "No se pudo abrir el instalador: ${error.message ?: "error desconocido"}"
+            )
+        }
+    )
+}
+
 /**
  * Actualizador integrado basado en las releases de GitHub.
  * Descarga el APK adjunto a la última release estable y abre el instalador del sistema.

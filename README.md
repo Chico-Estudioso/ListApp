@@ -47,10 +47,12 @@ y 4 paletas seleccionables.
 - **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
   plantillas IA y recetas (compatible con backups antiguos de solo objetivos; los archivos
   adjuntos no se incrustan).
-- **Actualizaciones integradas** (*Ajustes → Actualizaciones → Buscar actualización*): consulta
-  la última release estable publicada en GitHub, compara la versión, descarga el APK adjunto con
-  barra de progreso y abre el instalador del sistema. La actualización se instala encima de la
-  versión actual conservando todos los datos (misma firma y `versionCode` mayor); la primera vez
+- **Actualizaciones integradas**: al abrir la app se comprueba automáticamente la última release
+  estable publicada en GitHub y, si hay una versión nueva, aparece un aviso con las notas y el
+  botón *Actualizar* (si se elige *Ahora no*, no se vuelve a avisar de esa misma versión). También
+  se puede comprobar manualmente en *Ajustes → Actualizaciones → Buscar actualización*. El APK se
+  descarga con barra de progreso y se abre el instalador del sistema; se instala encima de la
+  versión actual conservando todos los datos (misma firma y `versionCode` mayor). La primera vez
   Android pedirá permitir «Instalar aplicaciones desconocidas» para ListApp.
 - Persistencia local en `SharedPreferences` + JSON (sin base de datos externa); adjuntos
   copiados al almacenamiento interno de la app y compartidos mediante `FileProvider`.
@@ -117,8 +119,8 @@ Verificación estática:
 4. Para publicar en GitHub Releases:
 
    ```bash
-   gh release create v0.9.0 app/build/outputs/apk/release/app-release.apk \
-     --title "ListApp 0.9.0" --notes "Notas de la versión."
+   gh release create v0.10.0 app/build/outputs/apk/release/app-release.apk \
+     --title "ListApp 0.10.0" --notes "Notas de la versión."
    ```
 
 La versión se define en `app/build.gradle.kts` con `versionCode` (entero que debe

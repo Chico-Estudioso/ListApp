@@ -13,6 +13,7 @@ object AppSettings {
     private const val KEY_PALETTE = "palette"
     private const val KEY_LARGE_TEXT = "large_text"
     private const val KEY_HIGH_CONTRAST = "high_contrast"
+    private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -58,6 +59,16 @@ object AppSettings {
         prefs(context).edit()
             .putBoolean(KEY_LARGE_TEXT, largeText)
             .putBoolean(KEY_HIGH_CONTRAST, highContrast)
+            .apply()
+    }
+
+    /** Tag de la última actualización que el usuario decidió posponer en el aviso de inicio. */
+    fun dismissedUpdateTag(context: Context): String? =
+        prefs(context).getString(KEY_DISMISSED_UPDATE_TAG, null)
+
+    fun setDismissedUpdateTag(context: Context, tag: String) {
+        prefs(context).edit()
+            .putString(KEY_DISMISSED_UPDATE_TAG, tag)
             .apply()
     }
 }

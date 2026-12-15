@@ -58,6 +58,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -80,6 +81,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chicoestudioso.listapp.data.AiProjectViewModel
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
+import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.BackupJson
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.GoalViewModel
@@ -90,8 +92,11 @@ import com.chicoestudioso.listapp.ui.components.GoalCard
 import com.chicoestudioso.listapp.ui.components.GoalEditorDialog
 import com.chicoestudioso.listapp.ui.components.SettingsDialog
 import com.chicoestudioso.listapp.ui.components.SubtasksDialog
+import com.chicoestudioso.listapp.ui.components.UpdateAvailableDialog
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.updates.AppUpdater
+import com.chicoestudioso.listapp.updates.UpdateInfo
 
 enum class GoalFilter(val label: String) {
     ALL("Todas"),
@@ -147,6 +152,14 @@ fun MainScreen(
     var showClearConfirm by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Goal?>(null) }
     var subtasksGoalId by remember { mutableStateOf<String?>(null) }
+    var autoUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+
+    LaunchedEffect(Unit) {
+        val info = runCatching { AppUpdater.checkForUpdate(context) }.getOrNull()
+        if (info != null && AppSettings.dismissedUpdateTag(context) != info.tag) {
+            autoUpdateInfo = info
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -386,6 +399,16 @@ fun MainScreen(
                 }
                 showEditor = false
                 editing = null
+            }
+        )
+    }
+
+    autoUpdateInfo?.let { info ->
+        UpdateAvailableDialog(
+            info = info,
+            onDismiss = {
+                AppSettings.setDismissedUpdateTag(context, info.tag)
+                autoUpdateInfo = null
             }
         )
     }
