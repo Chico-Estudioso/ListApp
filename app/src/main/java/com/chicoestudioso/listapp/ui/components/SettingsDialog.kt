@@ -213,7 +213,7 @@ fun SettingsDialog(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Exportar guarda un JSON con objetivos, notas, proyectos y plantillas IA; importar reemplaza los datos actuales. Los adjuntos no se copian dentro del JSON; las plantillas vinculadas sí se incluyen en el Markdown exportado de cada proyecto.",
+                    "Exportar guarda un JSON con objetivos, notas, proyectos y plantillas IA y recetas; importar reemplaza los datos actuales. Los adjuntos no se copian dentro del JSON; las plantillas vinculadas sí se incluyen en el Markdown exportado de cada proyecto.",
                     style = MaterialTheme.typography.bodySmall,
                     color = comic.muted
                 )
