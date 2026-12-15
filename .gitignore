@@ -13,3 +13,8 @@ build/
 
 # Artefactos locales que no pertenecen al proyecto
 amdgpu-install_*.deb
+
+# Firma de releases (nunca commitear)
+/keystore.properties
+*.jks
+*.keystore
