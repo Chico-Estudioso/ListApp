@@ -7,10 +7,12 @@
 
 ## Comandos
 - Compilar APK debug: `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
+- Compilar APK release: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk` si existe `keystore.properties` (firma configurada en `app/build.gradle.kts` leyendo `storeFile`, `storePassword`, `keyAlias`, `keyPassword`); sin ese archivo genera `app-release-unsigned.apk`.
 - Instalar en dispositivo/emulador: `./gradlew installDebug`.
 - Lint: `./gradlew lintDebug` (0 errores; warnings de versiones/iconos).
 - Requiere JDK 17 y Android SDK (`platforms;android-35`, `build-tools;35.0.0`). `local.properties` es local y no se commitea.
 - No hay tests automatizados todavía; verifica al menos con `assembleDebug` y `lintDebug`.
+- Versión actual en `app/build.gradle.kts` (`versionCode`/`versionName`). `keystore.properties`, `*.jks` y `*.keystore` están en `.gitignore` y no deben commitearse nunca; las releases se publican con `gh release create <tag> app/build/outputs/apk/release/app-release.apk`.
 
 ## Arquitectura
 - `app/src/main/java/com/chicoestudioso/listapp/`

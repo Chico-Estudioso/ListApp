@@ -79,6 +79,46 @@ Verificación estática:
 ./gradlew lintDebug
 ```
 
+### Release firmada
+
+1. Crea una vez un keystore de release (guárdalo fuera del repo o en la raíz, está
+   ignorado por Git, y **haz copia de seguridad**: es imprescindible para futuras
+   actualizaciones):
+
+   ```bash
+   keytool -genkeypair -v -keystore listapp-release.jks -alias listapp \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. Crea `keystore.properties` en la raíz (también ignorado por Git):
+
+   ```properties
+   storeFile=listapp-release.jks
+   storePassword=TU_CONTRASEÑA
+   keyAlias=listapp
+   keyPassword=TU_CONTRASEÑA
+   ```
+
+3. Compila el APK de release:
+
+   ```bash
+   ./gradlew assembleRelease
+   ```
+
+   El APK firmado queda en `app/build/outputs/apk/release/app-release.apk`.
+   Si no existe `keystore.properties`, se genera un APK sin firmar
+   (`app-release-unsigned.apk`) que no se puede instalar hasta firmarlo.
+
+4. Para publicar en GitHub Releases:
+
+   ```bash
+   gh release create v0.8.0 app/build/outputs/apk/release/app-release.apk \
+     --title "ListApp 0.8.0" --notes "Primera versión estable."
+   ```
+
+La versión se define en `app/build.gradle.kts` con `versionCode` (entero que debe
+crecer en cada release) y `versionName` (texto visible).
+
 ## Estructura
 
 - `app/src/main/java/com/chicoestudioso/listapp/`
