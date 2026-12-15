@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">ListApp</string>
+
+    <string name="channel_goals_name">Objetivos</string>
+    <string name="channel_goals_desc">Notificaciones con tus objetivos y recordatorios</string>
+
+    <string name="notification_title">Mis objetivos</string>
+    <string name="notification_all_done">¡Todo al día! 🎉</string>
+    <string name="notification_refresh">Actualizar</string>
+    <string name="notification_dismiss">Ocultar</string>
+    <string name="notification_hint">Toca un objetivo para marcarlo</string>
+</resources>
