@@ -37,9 +37,16 @@ y 4 paletas seleccionables.
   reglas de PR a nombre del autor, sin pies ni firmas de IA, estructura de documentación, etc.)
   que se pueden copiar, editar, duplicar o borrar. Se pueden **vincular a cada proyecto IA** y,
   al exportar su Markdown, las plantillas vinculadas se añaden automáticamente al documento.
+- **Recetas** (pestaña *Recetas*): recetario propio con búsqueda, filtros y orden, favoritas,
+  ficha estructurada **por páginas** (Resumen, Compra, Pasos, Consejos y Notas), **lista de la
+  compra** con casillas y opción de copiarla, pasos numerados, recomendaciones, contador de
+  veces cocinada y **sugerencias para la próxima vez** con fecha. Incluye un **prompt copiable**
+  para pedir a una IA que devuelva la receta en el formato de la app y un botón **Pegar receta
+  IA** que interpreta ese texto (Markdown del prompt o JSON equivalente), lo estructura y abre
+  el editor para revisarlo y guardarlo. También permite crear/editar recetas a mano.
 - **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
-  plantillas IA (compatible con backups antiguos de solo objetivos; los archivos adjuntos no se
-  incrustan).
+  plantillas IA y recetas (compatible con backups antiguos de solo objetivos; los archivos
+  adjuntos no se incrustan).
 - Persistencia local en `SharedPreferences` + JSON (sin base de datos externa); adjuntos
   copiados al almacenamiento interno de la app y compartidos mediante `FileProvider`.
 
@@ -77,9 +84,10 @@ Verificación estática:
 - `app/src/main/java/com/chicoestudioso/listapp/`
   - `MainActivity.kt`: entrada Compose, permisos `POST_NOTIFICATIONS`/`RECORD_AUDIO`,
     estado de tema, texto grande y alto contraste.
-  - `data/`: modelos y JSON de `Goal`, `Note`, `AiProject` y `AiStructureTemplate`;
-    `BackupJson` (copia unificada); `NoteFileStore` (adjuntos internos y miniaturas),
-    `NoteSecurity` (hash de contraseñas); repositorios, ViewModels y `AppSettings`;
+  - `data/`: modelos y JSON de `Goal`, `Note`, `AiProject`, `AiStructureTemplate` y
+    `Recipe`/`RecipeSuggestion`; `BackupJson` (copia unificada); `NoteFileStore` (adjuntos
+    internos y miniaturas), `NoteSecurity` (hash de contraseñas); `RecipeImport`/`RecipePrompt`
+    (parser de recetas y prompt para IA); repositorios, ViewModels y `AppSettings`;
     `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
   - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
   - `notifications/`: `NotificationHelper` (resumen con checkboxes + notificación
@@ -87,9 +95,10 @@ Verificación estática:
     `GoalReminderScheduler`/`GoalReminderWorker` y `ReminderScheduler`/`ReminderWorker`
     (recordatorio diario).
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
-  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA), `NotesScreen`,
-    `AiProjectsScreen`, `AiTemplatesScreen`, `StatsScreen`, `components/` (tarjeta,
-    editores, subtareas, adjuntos, ajustes) y `theme/` (paletas, modo oscuro y alto contraste).
+  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas), `NotesScreen`,
+    `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`, `StatsScreen`, `components/`
+    (tarjeta, editores, detalle de receta con páginas, subtareas, adjuntos, ajustes) y
+    `theme/` (paletas, modo oscuro y alto contraste).
 - `app/src/main/res/layout/notification_*.xml` y `widget_*.xml`: layouts `RemoteViews`.
 - `app/src/main/res/xml/goals_widget_info.xml` y `file_paths.xml`: widget y `FileProvider`.
 
@@ -112,4 +121,11 @@ Verificación estática:
 - Las plantillas de estructura se pueden copiar al portapapeles para pegarlas directamente en
   el asistente de IA; la plantilla maestra incluye marcadores como `[AUTOR]`, `[REPO]` o
   `[STACK]` para personalizarla.
+- **Flujo de recetas con IA**: en *Recetas* pulsa *Prompt IA*, cópialo y pásalo a tu IA junto
+  con la receta; pega la respuesta en *Pegar receta IA*. El parser reconoce el formato Markdown
+  del prompt (`# Título`, `> Descripción`, metadatos, `## Lista de la compra`, `## Pasos`,
+  `## Recomendaciones`, `## Sugerencias para la próxima vez`) y también un objeto JSON con esos
+  campos. Después se abre el editor para revisar antes de guardar.
+- Las sugerencias de una receta se añaden desde su pestaña *Notas*; el botón *He cocinado esta
+  receta* incrementa el contador y guarda la fecha de la última vez.
 - Para añadir el widget: mantén pulsado el escritorio → Widgets → ListApp.
