@@ -1,6 +1,9 @@
 package com.chicoestudioso.listapp.ui.components
 
 import android.app.TimePickerDialog
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,8 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -29,12 +34,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.GoalRepository
@@ -42,6 +51,12 @@ import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.notifications.ReminderScheduler
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.updates.AppUpdater
+import com.chicoestudioso.listapp.updates.UpdateException
+import com.chicoestudioso.listapp.updates.UpdateInfo
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun SettingsDialog(
@@ -66,6 +81,87 @@ fun SettingsDialog(
     var largeTextState by remember { mutableStateOf(largeText) }
     var highContrastState by remember { mutableStateOf(highContrast) }
 
+    val currentVersion = remember { AppUpdater.currentVersion(context) }
+    var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
+    val scope = rememberCoroutineScope()
+
+    val installPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val state = updateState
+        if (state is UpdateUiState.Ready) {
+            updateState = when (val attempt = attemptInstall(context, state.file)) {
+                InstallAttempt.Started -> UpdateUiState.Installing(state.info)
+                InstallAttempt.NeedsPermission -> state.copy(permissionNeeded = true)
+                is InstallAttempt.Failed -> UpdateUiState.Error(attempt.message, state.info)
+            }
+        }
+    }
+
+    val startCheck: () -> Unit = {
+        scope.launch {
+            updateState = UpdateUiState.Checking
+            try {
+                val info = AppUpdater.checkForUpdate(context)
+                updateState = if (info == null) {
+                    UpdateUiState.UpToDate(currentVersion)
+                } else {
+                    UpdateUiState.Available(info)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: UpdateException) {
+                updateState = UpdateUiState.Error(
+                    e.message ?: "No se pudo comprobar si hay actualizaciones.",
+                    null
+                )
+            } catch (e: Exception) {
+                updateState = UpdateUiState.Error(
+                    "No se pudo comprobar la actualización: ${e.message ?: "error desconocido"}",
+                    null
+                )
+            }
+        }
+    }
+
+    val startDownload: (UpdateInfo) -> Unit = { info ->
+        scope.launch {
+            updateState = UpdateUiState.Downloading(info, 0)
+            try {
+                val file = AppUpdater.downloadUpdate(context, info) { percent ->
+                    updateState = UpdateUiState.Downloading(info, percent)
+                }
+                when (val attempt = attemptInstall(context, file)) {
+                    InstallAttempt.Started -> updateState = UpdateUiState.Installing(info)
+                    InstallAttempt.NeedsPermission -> {
+                        updateState = UpdateUiState.Ready(info, file, permissionNeeded = true)
+                        runCatching {
+                            installPermissionLauncher.launch(AppUpdater.installPermissionIntent(context))
+                        }.onFailure {
+                            updateState = UpdateUiState.Error(
+                                "No se pudo abrir el permiso para instalar aplicaciones.",
+                                info
+                            )
+                        }
+                    }
+                    is InstallAttempt.Failed -> updateState = UpdateUiState.Error(attempt.message, info)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: UpdateException) {
+                updateState = UpdateUiState.Error(
+                    e.message ?: "No se pudo descargar la actualización.",
+                    info
+                )
+            } catch (e: Exception) {
+                updateState = UpdateUiState.Error(
+                    "No se pudo descargar la actualización: ${e.message ?: "error desconocido"}",
+                    info
+                )
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ajustes", style = MaterialTheme.typography.headlineMedium) },
@@ -76,6 +172,38 @@ fun SettingsDialog(
                     .heightIn(max = 480.dp)
                     .verticalScroll(rememberScrollState())
             ) {
+                UpdatesSection(
+                    currentVersion = currentVersion,
+                    state = updateState,
+                    onCheck = startCheck,
+                    onDownload = startDownload,
+                    onInstall = { info, file ->
+                        when (val attempt = attemptInstall(context, file)) {
+                            InstallAttempt.Started -> updateState = UpdateUiState.Installing(info)
+                            InstallAttempt.NeedsPermission -> {
+                                updateState = UpdateUiState.Ready(
+                                    info,
+                                    file,
+                                    permissionNeeded = true
+                                )
+                                runCatching {
+                                    installPermissionLauncher.launch(
+                                        AppUpdater.installPermissionIntent(context)
+                                    )
+                                }.onFailure {
+                                    updateState = UpdateUiState.Error(
+                                        "No se pudo abrir el permiso para instalar aplicaciones.",
+                                        info
+                                    )
+                                }
+                            }
+                            is InstallAttempt.Failed ->
+                                updateState = UpdateUiState.Error(attempt.message, info)
+                        }
+                    }
+                )
+
+                Spacer(Modifier.height(16.dp))
                 Text("Notificaciones", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -241,4 +369,212 @@ fun SettingsDialog(
             TextButton(onClick = onDismiss) { Text("Cerrar") }
         }
     )
+}
+
+private sealed interface UpdateUiState {
+    data object Idle : UpdateUiState
+    data object Checking : UpdateUiState
+    data class UpToDate(val version: String) : UpdateUiState
+    data class Available(val info: UpdateInfo) : UpdateUiState
+    data class Downloading(val info: UpdateInfo, val progress: Int) : UpdateUiState
+    data class Ready(
+        val info: UpdateInfo,
+        val file: File,
+        val permissionNeeded: Boolean = false
+    ) : UpdateUiState
+    data class Installing(val info: UpdateInfo) : UpdateUiState
+    data class Error(val message: String, val info: UpdateInfo?) : UpdateUiState
+}
+
+private sealed interface InstallAttempt {
+    data object Started : InstallAttempt
+    data object NeedsPermission : InstallAttempt
+    data class Failed(val message: String) : InstallAttempt
+}
+
+private fun attemptInstall(context: Context, file: File): InstallAttempt {
+    if (!AppUpdater.canInstallPackages(context)) return InstallAttempt.NeedsPermission
+    return runCatching { AppUpdater.launchInstaller(context, file) }.fold(
+        onSuccess = { InstallAttempt.Started },
+        onFailure = { error ->
+            InstallAttempt.Failed(
+                "No se pudo abrir el instalador: ${error.message ?: "error desconocido"}"
+            )
+        }
+    )
+}
+
+@Composable
+private fun UpdatesSection(
+    currentVersion: String,
+    state: UpdateUiState,
+    onCheck: () -> Unit,
+    onDownload: (UpdateInfo) -> Unit,
+    onInstall: (UpdateInfo, File) -> Unit
+) {
+    val comic = LocalComicColors.current
+
+    Text("Actualizaciones", style = MaterialTheme.typography.titleMedium)
+    Spacer(Modifier.height(4.dp))
+    Text(
+        "Versión instalada: $currentVersion",
+        style = MaterialTheme.typography.bodySmall,
+        color = comic.muted
+    )
+    Spacer(Modifier.height(6.dp))
+
+    when (state) {
+        UpdateUiState.Idle -> {
+            OutlinedButton(
+                onClick = onCheck,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Buscar actualización")
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Comprueba en GitHub si hay una versión nueva y descárgala sin salir de la app.",
+                style = MaterialTheme.typography.bodySmall,
+                color = comic.muted
+            )
+        }
+
+        UpdateUiState.Checking -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Buscando actualizaciones…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = comic.ink
+                )
+            }
+        }
+
+        is UpdateUiState.UpToDate -> {
+            Text(
+                "Tienes la última versión ($currentVersion).",
+                style = MaterialTheme.typography.bodyMedium,
+                color = comic.ink
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = onCheck,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Comprobar de nuevo")
+            }
+        }
+
+        is UpdateUiState.Available -> {
+            Text(
+                "Nueva versión disponible: ${state.info.version}",
+                style = MaterialTheme.typography.titleSmall,
+                color = comic.ink,
+                fontWeight = FontWeight.Bold
+            )
+            val notes = state.info.notes.trim()
+            if (notes.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = notes.take(320) + if (notes.length > 320) "…" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = { onDownload(state.info) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Descargar e instalar")
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Se descarga desde GitHub y se instala encima de tu versión actual sin borrar tus datos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = comic.muted
+            )
+        }
+
+        is UpdateUiState.Downloading -> {
+            LinearProgressIndicator(
+                progress = { state.progress.coerceIn(0, 100) / 100f },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Descargando ${state.info.version}… ${state.progress} %",
+                style = MaterialTheme.typography.bodyMedium,
+                color = comic.ink
+            )
+        }
+
+        is UpdateUiState.Ready -> {
+            Text(
+                "Actualización ${state.info.version} descargada.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = comic.ink
+            )
+            if (state.permissionNeeded) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Activa «Instalar aplicaciones desconocidas» para ListApp. Al volver, el instalador se abrirá automáticamente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.danger,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = { onInstall(state.info, state.file) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Instalar actualización")
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Se instalará encima de la versión actual sin borrar tus datos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = comic.muted
+            )
+        }
+
+        is UpdateUiState.Installing -> {
+            Text(
+                "Se ha abierto el instalador del sistema. Confirma la actualización; tus datos se conservarán.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = comic.ink,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+
+        is UpdateUiState.Error -> {
+            Text(
+                state.message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = comic.danger,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            Spacer(Modifier.height(6.dp))
+            if (state.info != null) {
+                Button(
+                    onClick = { onDownload(state.info) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reintentar descarga")
+                }
+            } else {
+                OutlinedButton(
+                    onClick = onCheck,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reintentar")
+                }
+            }
+        }
+    }
 }
