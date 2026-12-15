@@ -11,6 +11,8 @@ object AppSettings {
     private const val KEY_REMINDER_MINUTE = "reminder_minute"
     private const val KEY_DARK_MODE = "dark_mode"
     private const val KEY_PALETTE = "palette"
+    private const val KEY_LARGE_TEXT = "large_text"
+    private const val KEY_HIGH_CONTRAST = "high_contrast"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -43,6 +45,19 @@ object AppSettings {
         prefs(context).edit()
             .putBoolean(KEY_DARK_MODE, darkMode)
             .putString(KEY_PALETTE, palette.name)
+            .apply()
+    }
+
+    fun isLargeText(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_LARGE_TEXT, false)
+
+    fun isHighContrast(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_HIGH_CONTRAST, false)
+
+    fun setAccessibility(context: Context, largeText: Boolean, highContrast: Boolean) {
+        prefs(context).edit()
+            .putBoolean(KEY_LARGE_TEXT, largeText)
+            .putBoolean(KEY_HIGH_CONTRAST, highContrast)
             .apply()
     }
 }

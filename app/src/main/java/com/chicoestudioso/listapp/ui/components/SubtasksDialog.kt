@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.Goal
@@ -65,6 +68,14 @@ fun SubtasksDialog(
                             Checkbox(
                                 checked = subtask.done,
                                 onCheckedChange = { onToggle(subtask.id) },
+                                modifier = Modifier.semantics {
+                                    contentDescription = if (subtask.done) {
+                                        "Marcar subtarea ${subtask.title} como pendiente"
+                                    } else {
+                                        "Marcar subtarea ${subtask.title} como hecha"
+                                    }
+                                    stateDescription = if (subtask.done) "Hecha" else "Pendiente"
+                                },
                                 colors = CheckboxDefaults.colors(
                                     checkedColor = comic.green,
                                     checkmarkColor = Color.White,

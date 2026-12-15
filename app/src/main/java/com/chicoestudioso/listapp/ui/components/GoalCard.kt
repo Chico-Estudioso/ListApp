@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +64,8 @@ fun GoalCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onSubtasks: () -> Unit = {},
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     showDragHandle: Boolean = false,
     dragHandleModifier: Modifier = Modifier
@@ -94,6 +104,14 @@ fun GoalCard(
             Checkbox(
                 checked = goal.completed,
                 onCheckedChange = { onToggle() },
+                modifier = Modifier.semantics {
+                    contentDescription = if (goal.completed) {
+                        "Marcar ${goal.title} como pendiente"
+                    } else {
+                        "Marcar ${goal.title} como hecho"
+                    }
+                    stateDescription = if (goal.completed) "Completado" else "Pendiente"
+                },
                 colors = CheckboxDefaults.colors(
                     checkedColor = comic.green,
                     checkmarkColor = Color.White,
@@ -144,8 +162,14 @@ fun GoalCard(
                     val totalSubs = goal.subtasks.size
                     Row(
                         modifier = Modifier
-                            .padding(top = 6.dp)
-                            .clickable(onClick = onSubtasks),
+                            .padding(top = 2.dp)
+                            .heightIn(min = 48.dp)
+                            .semantics {
+                                contentDescription =
+                                    "Ver subtareas de ${goal.title}: $doneSubs de $totalSubs completadas"
+                                role = Role.Button
+                            }
+                            .clickable(onClickLabel = "Abrir subtareas", onClick = onSubtasks),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -195,35 +219,55 @@ fun GoalCard(
             }
 
             if (showDragHandle) {
+                val accessibilityActions = buildList {
+                    onMoveUp?.let { move ->
+                        add(CustomAccessibilityAction("Mover ${goal.title} arriba") {
+                            move()
+                            true
+                        })
+                    }
+                    onMoveDown?.let { move ->
+                        add(CustomAccessibilityAction("Mover ${goal.title} abajo") {
+                            move()
+                            true
+                        })
+                    }
+                }
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .then(dragHandleModifier),
+                        .size(48.dp)
+                        .then(dragHandleModifier)
+                        .semantics {
+                            contentDescription = "Reordenar ${goal.title}"
+                            if (accessibilityActions.isNotEmpty()) {
+                                customActions = accessibilityActions
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Menu,
-                        contentDescription = "Arrastrar para ordenar",
+                        contentDescription = null,
                         tint = comic.muted,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
 
-            IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Editar objetivo",
+                    contentDescription = "Editar ${goal.title}",
                     tint = comic.blue,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
-            IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Eliminar objetivo",
+                    contentDescription = "Eliminar ${goal.title}",
                     tint = comic.danger,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }

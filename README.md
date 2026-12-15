@@ -20,8 +20,22 @@ y 4 paletas seleccionables.
 - **Etiquetas** por objetivo.
 - **Orden manual arrastrando** (además de prioridad, fecha y título).
 - **Modo oscuro** y paletas cómic: Clásico, Neón, Pastel y Retro.
-- **Copia de seguridad**: exportar/importar todos los objetivos en JSON.
-- Persistencia local en `SharedPreferences` + JSON (sin base de datos externa).
+- **Accesibilidad**: descripciones para TalkBack en notificaciones, widget y controles; acciones
+  personalizadas para mover objetivos arriba/abajo sin arrastrar; botones de 48 dp; opciones
+  **Texto grande** y **Alto contraste** en Ajustes.
+- **Bloc de notas completo** (pestaña *Notas*): notas de texto y checklists, colores, fijar,
+  etiquetas, búsqueda, filtros, ordenación, duplicar, adjuntar varios archivos con miniatura de
+  imágenes, reproducir audio y abrir adjuntos con apps del sistema, y **notas protegidas con
+  contraseña** (hash salado PBKDF2; se pide al abrirlas).
+- **Proyectos IA** (pestaña *Proyectos IA*): descripción, estado, etiquetas, **pasos** con
+  progreso, **ideas y mejoras**, **archivos adjuntos**, instrucciones/prompt para IA,
+  **dictado de voz a texto** con el reconocimiento del sistema, **grabación de notas de voz**
+  reproducibles (con texto editable) y **vista previa/exportación a Markdown** listo para pegar
+  en un asistente de código.
+- **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas y proyectos IA
+  (compatible con backups antiguos de solo objetivos; los archivos adjuntos no se incrustan).
+- Persistencia local en `SharedPreferences` + JSON (sin base de datos externa); adjuntos
+  copiados al almacenamiento interno de la app y compartidos mediante `FileProvider`.
 
 ## Stack
 
@@ -55,24 +69,36 @@ Verificación estática:
 ## Estructura
 
 - `app/src/main/java/com/chicoestudioso/listapp/`
-  - `MainActivity.kt`: entrada Compose, permiso `POST_NOTIFICATIONS`, estado de tema.
-  - `data/`: modelo `Goal`/`SubTask`/`Recurrence`, `GoalJson` (serialización y backup),
-    `GoalRepository` (JSON en SharedPreferences + normalización de recurrentes),
-    `GoalViewModel`, `AppSettings`.
+  - `MainActivity.kt`: entrada Compose, permisos `POST_NOTIFICATIONS`/`RECORD_AUDIO`,
+    estado de tema, texto grande y alto contraste.
+  - `data/`: modelos y JSON de `Goal`, `Note` y `AiProject`; `BackupJson` (copia unificada);
+    `NoteFileStore` (adjuntos internos y miniaturas), `NoteSecurity` (hash de contraseñas);
+    repositorios, ViewModels y `AppSettings`; `AiProjectMarkdown` (exportación Markdown).
+  - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
   - `notifications/`: `NotificationHelper` (resumen con checkboxes + notificación
     individual), `GoalIntents`, `NotificationActionReceiver` (toggle, hecho, posponer),
     `GoalReminderScheduler`/`GoalReminderWorker` y `ReminderScheduler`/`ReminderWorker`
     (recordatorio diario).
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
-  - `ui/`: `MainScreen`, `StatsScreen`, `components/` (tarjeta, editor, subtareas,
-    ajustes) y `theme/` (paletas y modo oscuro).
+  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA), `NotesScreen`,
+    `AiProjectsScreen`, `StatsScreen`, `components/` (tarjeta, editores, subtareas,
+    adjuntos, ajustes) y `theme/` (paletas, modo oscuro y alto contraste).
 - `app/src/main/res/layout/notification_*.xml` y `widget_*.xml`: layouts `RemoteViews`.
-- `app/src/main/res/xml/goals_widget_info.xml`: configuración del widget.
+- `app/src/main/res/xml/goals_widget_info.xml` y `file_paths.xml`: widget y `FileProvider`.
 
 ## Notas
 
 - En Android 13+ se pide el permiso de notificaciones al abrir la app.
 - La notificación resumen solo se mantiene sincronizada si está visible; el botón de
   la campana en la barra superior (o Ajustes) la muestra/oculta manualmente.
-- Importar una copia **reemplaza** los objetivos actuales.
+- Importar una copia **reemplaza** objetivos, notas y proyectos IA actuales. Los adjuntos no
+  viajan dentro del JSON de copia de seguridad.
+- La contraseña de una nota se guarda como hash salado y bloquea la visualización en la app;
+  no cifra el contenido en disco.
+- **Voz y transcripción**: *Dictar y transcribir* usa `RecognizerIntent` del sistema (puede
+  requerir conexión o servicio de voz del dispositivo según el fabricante). *Grabar audio*
+  guarda un `.m4a` reproducible; su transcripción se puede pegar/editar manualmente. La
+  transcripción automática offline de un archivo de audio no se incluye para no añadir un
+  motor de reconocimiento pesado; se usa el servicio del sistema.
+- Markdown de Proyectos IA: botón de vista previa, copiar al portapapeles o guardar como `.md`.
 - Para añadir el widget: mantén pulsado el escritorio → Widgets → ListApp.

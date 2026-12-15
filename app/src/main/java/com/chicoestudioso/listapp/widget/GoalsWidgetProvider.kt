@@ -73,6 +73,18 @@ class GoalsWidgetProvider : AppWidgetProvider() {
                             R.id.widget_goal_check,
                             if (goal.completed) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_unchecked
                         )
+                        setContentDescription(
+                            R.id.widget_goal_check,
+                            if (goal.completed) {
+                                "Marcar ${goal.title} como pendiente"
+                            } else {
+                                "Marcar ${goal.title} como hecho"
+                            }
+                        )
+                        setContentDescription(
+                            R.id.widget_goal_row,
+                            "${goal.title}. ${if (goal.completed) "Hecho" else "Pendiente"}. Doble toque para alternar."
+                        )
                         val toggle = GoalIntents.toggle(context, goal.id, goal.id.hashCode() + 5000)
                         setOnClickPendingIntent(R.id.widget_goal_check, toggle)
                         setOnClickPendingIntent(R.id.widget_goal_row, toggle)

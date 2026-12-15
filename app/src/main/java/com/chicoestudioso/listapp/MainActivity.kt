@@ -9,11 +9,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.core.content.ContextCompat
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.GoalViewModel
@@ -37,18 +40,35 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             var darkMode by remember { mutableStateOf(AppSettings.isDarkMode(context)) }
             var palette by remember { mutableStateOf(AppSettings.palette(context)) }
+            var largeText by remember { mutableStateOf(AppSettings.isLargeText(context)) }
+            var highContrast by remember { mutableStateOf(AppSettings.isHighContrast(context)) }
 
-            ListAppTheme(darkMode = darkMode, palette = palette) {
-                MainScreen(
-                    darkMode = darkMode,
-                    palette = palette,
-                    onThemeChange = { newDark, newPalette ->
-                        darkMode = newDark
-                        palette = newPalette
-                        AppSettings.setTheme(context, newDark, newPalette)
-                    },
-                    viewModel = goalViewModel
-                )
+            val baseDensity = LocalDensity.current
+            val scaledDensity = Density(
+                density = baseDensity.density,
+                fontScale = baseDensity.fontScale * if (largeText) 1.25f else 1f
+            )
+
+            CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                ListAppTheme(darkMode = darkMode, palette = palette, highContrast = highContrast) {
+                    MainScreen(
+                        darkMode = darkMode,
+                        palette = palette,
+                        onThemeChange = { newDark, newPalette ->
+                            darkMode = newDark
+                            palette = newPalette
+                            AppSettings.setTheme(context, newDark, newPalette)
+                        },
+                        largeText = largeText,
+                        highContrast = highContrast,
+                        onAccessibilityChange = { newLargeText, newHighContrast ->
+                            largeText = newLargeText
+                            highContrast = newHighContrast
+                            AppSettings.setAccessibility(context, newLargeText, newHighContrast)
+                        },
+                        viewModel = goalViewModel
+                    )
+                }
             }
         }
     }
