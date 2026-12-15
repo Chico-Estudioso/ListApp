@@ -64,6 +64,7 @@ import com.chicoestudioso.listapp.data.Note
 import com.chicoestudioso.listapp.data.NoteSecurity
 import com.chicoestudioso.listapp.data.NoteViewModel
 import com.chicoestudioso.listapp.ui.components.NoteEditorScreen
+import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -87,6 +88,7 @@ enum class NoteSort(val label: String) {
 @Composable
 fun NotesScreen(
     viewModel: NoteViewModel,
+    onThemePicker: () -> Unit,
     onSettings: () -> Unit
 ) {
     val comic = LocalComicColors.current
@@ -188,6 +190,7 @@ fun NotesScreen(
                     actionIconContentColor = comic.ink
                 ),
                 actions = {
+                    ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Ajustes")
                     }

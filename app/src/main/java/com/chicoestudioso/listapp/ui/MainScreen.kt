@@ -92,6 +92,8 @@ import com.chicoestudioso.listapp.ui.components.GoalCard
 import com.chicoestudioso.listapp.ui.components.GoalEditorDialog
 import com.chicoestudioso.listapp.ui.components.SettingsDialog
 import com.chicoestudioso.listapp.ui.components.SubtasksDialog
+import com.chicoestudioso.listapp.ui.components.ThemePickerDialog
+import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.components.UpdateAvailableDialog
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
@@ -149,6 +151,7 @@ fun MainScreen(
     var showEditor by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Goal?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var showThemePicker by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Goal?>(null) }
     var subtasksGoalId by remember { mutableStateOf<String?>(null) }
@@ -305,6 +308,7 @@ fun MainScreen(
                             ComicTopBar(
                                 onNotify = { NotificationHelper.showGoalsNotification(context, goals) },
                                 onStats = { showStats = true },
+                                onThemePicker = { showThemePicker = true },
                                 onSettings = { showSettings = true },
                                 onClearCompleted = { showClearConfirm = true }
                             )
@@ -362,6 +366,7 @@ fun MainScreen(
                 MainTab.NOTES -> {
                     NotesScreen(
                         viewModel = noteViewModel,
+                        onThemePicker = { showThemePicker = true },
                         onSettings = { showSettings = true }
                     )
                 }
@@ -370,6 +375,7 @@ fun MainScreen(
                     AiProjectsScreen(
                         viewModel = aiProjectViewModel,
                         templateViewModel = aiTemplateViewModel,
+                        onThemePicker = { showThemePicker = true },
                         onSettings = { showSettings = true }
                     )
                 }
@@ -377,6 +383,7 @@ fun MainScreen(
                 MainTab.RECIPES -> {
                     RecipesScreen(
                         viewModel = recipeViewModel,
+                        onThemePicker = { showThemePicker = true },
                         onSettings = { showSettings = true }
                     )
                 }
@@ -410,6 +417,16 @@ fun MainScreen(
                 AppSettings.setDismissedUpdateTag(context, info.tag)
                 autoUpdateInfo = null
             }
+        )
+    }
+
+    if (showThemePicker) {
+        ThemePickerDialog(
+            darkMode = darkMode,
+            palette = palette,
+            highContrast = highContrast,
+            onThemeChange = onThemeChange,
+            onDismiss = { showThemePicker = false }
         )
     }
 
@@ -487,6 +504,7 @@ fun MainScreen(
 private fun ComicTopBar(
     onNotify: () -> Unit,
     onStats: () -> Unit,
+    onThemePicker: () -> Unit,
     onSettings: () -> Unit,
     onClearCompleted: () -> Unit
 ) {
@@ -501,12 +519,10 @@ private fun ComicTopBar(
             actionIconContentColor = comic.ink
         ),
         actions = {
-            IconButton(onClick = onNotify) {
-                Icon(Icons.Default.Notifications, contentDescription = "Mostrar notificación")
-            }
             IconButton(onClick = onStats) {
                 Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Estadísticas")
             }
+            ThemeQuickButton(onClick = onThemePicker)
             IconButton(onClick = onSettings) {
                 Icon(Icons.Default.Settings, contentDescription = "Ajustes")
             }
@@ -514,6 +530,14 @@ private fun ComicTopBar(
                 Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Mostrar notificación") },
+                    leadingIcon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onNotify()
+                    }
+                )
                 DropdownMenuItem(
                     text = { Text("Limpiar completados") },
                     leadingIcon = { Icon(Icons.Default.Check, contentDescription = null) },
