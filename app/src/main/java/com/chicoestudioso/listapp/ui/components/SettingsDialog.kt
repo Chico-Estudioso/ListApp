@@ -1,7 +1,6 @@
 package com.chicoestudioso.listapp.ui.components
 
 import android.app.TimePickerDialog
-import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -52,8 +51,10 @@ import com.chicoestudioso.listapp.notifications.ReminderScheduler
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.updates.AppUpdater
+import com.chicoestudioso.listapp.updates.InstallAttempt
 import com.chicoestudioso.listapp.updates.UpdateException
 import com.chicoestudioso.listapp.updates.UpdateInfo
+import com.chicoestudioso.listapp.updates.attemptInstallUpdate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
@@ -90,7 +91,7 @@ fun SettingsDialog(
     ) {
         val state = updateState
         if (state is UpdateUiState.Ready) {
-            updateState = when (val attempt = attemptInstall(context, state.file)) {
+            updateState = when (val attempt = attemptInstallUpdate(context, state.file)) {
                 InstallAttempt.Started -> UpdateUiState.Installing(state.info)
                 InstallAttempt.NeedsPermission -> state.copy(permissionNeeded = true)
                 is InstallAttempt.Failed -> UpdateUiState.Error(attempt.message, state.info)
@@ -131,7 +132,7 @@ fun SettingsDialog(
                 val file = AppUpdater.downloadUpdate(context, info) { percent ->
                     updateState = UpdateUiState.Downloading(info, percent)
                 }
-                when (val attempt = attemptInstall(context, file)) {
+                when (val attempt = attemptInstallUpdate(context, file)) {
                     InstallAttempt.Started -> updateState = UpdateUiState.Installing(info)
                     InstallAttempt.NeedsPermission -> {
                         updateState = UpdateUiState.Ready(info, file, permissionNeeded = true)
@@ -178,7 +179,7 @@ fun SettingsDialog(
                     onCheck = startCheck,
                     onDownload = startDownload,
                     onInstall = { info, file ->
-                        when (val attempt = attemptInstall(context, file)) {
+                        when (val attempt = attemptInstallUpdate(context, file)) {
                             InstallAttempt.Started -> updateState = UpdateUiState.Installing(info)
                             InstallAttempt.NeedsPermission -> {
                                 updateState = UpdateUiState.Ready(
@@ -386,24 +387,6 @@ private sealed interface UpdateUiState {
     data class Error(val message: String, val info: UpdateInfo?) : UpdateUiState
 }
 
-private sealed interface InstallAttempt {
-    data object Started : InstallAttempt
-    data object NeedsPermission : InstallAttempt
-    data class Failed(val message: String) : InstallAttempt
-}
-
-private fun attemptInstall(context: Context, file: File): InstallAttempt {
-    if (!AppUpdater.canInstallPackages(context)) return InstallAttempt.NeedsPermission
-    return runCatching { AppUpdater.launchInstaller(context, file) }.fold(
-        onSuccess = { InstallAttempt.Started },
-        onFailure = { error ->
-            InstallAttempt.Failed(
-                "No se pudo abrir el instalador: ${error.message ?: "error desconocido"}"
-            )
-        }
-    )
-}
-
 @Composable
 private fun UpdatesSection(
     currentVersion: String,
@@ -433,7 +416,7 @@ private fun UpdatesSection(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "Comprueba en GitHub si hay una versión nueva y descárgala sin salir de la app.",
+                "Al abrir la app se comprueba automáticamente si hay una versión nueva; aquí puedes hacerlo cuando quieras.",
                 style = MaterialTheme.typography.bodySmall,
                 color = comic.muted
             )
