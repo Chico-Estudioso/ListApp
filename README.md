@@ -32,8 +32,14 @@ y 4 paletas seleccionables.
   **dictado de voz a texto** con el reconocimiento del sistema, **grabación de notas de voz**
   reproducibles (con texto editable) y **vista previa/exportación a Markdown** listo para pegar
   en un asistente de código.
-- **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas y proyectos IA
-  (compatible con backups antiguos de solo objetivos; los archivos adjuntos no se incrustan).
+- **Plantillas de estructura IA** (botón *Plantillas* en la pestaña *Proyectos IA*): prompts y
+  métodos reutilizables (incluye una plantilla maestra precargada con changelog, roadmap,
+  reglas de PR a nombre del autor, sin pies ni firmas de IA, estructura de documentación, etc.)
+  que se pueden copiar, editar, duplicar o borrar. Se pueden **vincular a cada proyecto IA** y,
+  al exportar su Markdown, las plantillas vinculadas se añaden automáticamente al documento.
+- **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
+  plantillas IA (compatible con backups antiguos de solo objetivos; los archivos adjuntos no se
+  incrustan).
 - Persistencia local en `SharedPreferences` + JSON (sin base de datos externa); adjuntos
   copiados al almacenamiento interno de la app y compartidos mediante `FileProvider`.
 
@@ -71,9 +77,10 @@ Verificación estática:
 - `app/src/main/java/com/chicoestudioso/listapp/`
   - `MainActivity.kt`: entrada Compose, permisos `POST_NOTIFICATIONS`/`RECORD_AUDIO`,
     estado de tema, texto grande y alto contraste.
-  - `data/`: modelos y JSON de `Goal`, `Note` y `AiProject`; `BackupJson` (copia unificada);
-    `NoteFileStore` (adjuntos internos y miniaturas), `NoteSecurity` (hash de contraseñas);
-    repositorios, ViewModels y `AppSettings`; `AiProjectMarkdown` (exportación Markdown).
+  - `data/`: modelos y JSON de `Goal`, `Note`, `AiProject` y `AiStructureTemplate`;
+    `BackupJson` (copia unificada); `NoteFileStore` (adjuntos internos y miniaturas),
+    `NoteSecurity` (hash de contraseñas); repositorios, ViewModels y `AppSettings`;
+    `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
   - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
   - `notifications/`: `NotificationHelper` (resumen con checkboxes + notificación
     individual), `GoalIntents`, `NotificationActionReceiver` (toggle, hecho, posponer),
@@ -81,8 +88,8 @@ Verificación estática:
     (recordatorio diario).
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
   - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA), `NotesScreen`,
-    `AiProjectsScreen`, `StatsScreen`, `components/` (tarjeta, editores, subtareas,
-    adjuntos, ajustes) y `theme/` (paletas, modo oscuro y alto contraste).
+    `AiProjectsScreen`, `AiTemplatesScreen`, `StatsScreen`, `components/` (tarjeta,
+    editores, subtareas, adjuntos, ajustes) y `theme/` (paletas, modo oscuro y alto contraste).
 - `app/src/main/res/layout/notification_*.xml` y `widget_*.xml`: layouts `RemoteViews`.
 - `app/src/main/res/xml/goals_widget_info.xml` y `file_paths.xml`: widget y `FileProvider`.
 
@@ -101,4 +108,8 @@ Verificación estática:
   transcripción automática offline de un archivo de audio no se incluye para no añadir un
   motor de reconocimiento pesado; se usa el servicio del sistema.
 - Markdown de Proyectos IA: botón de vista previa, copiar al portapapeles o guardar como `.md`.
+  Las plantillas de estructura vinculadas al proyecto se incluyen al final del Markdown.
+- Las plantillas de estructura se pueden copiar al portapapeles para pegarlas directamente en
+  el asistente de IA; la plantilla maestra incluye marcadores como `[AUTOR]`, `[REPO]` o
+  `[STACK]` para personalizarla.
 - Para añadir el widget: mantén pulsado el escritorio → Widgets → ListApp.

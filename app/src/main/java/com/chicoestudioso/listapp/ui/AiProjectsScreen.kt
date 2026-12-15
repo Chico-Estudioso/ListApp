@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.AiProject
 import com.chicoestudioso.listapp.data.AiProjectStatus
 import com.chicoestudioso.listapp.data.AiProjectViewModel
+import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.ui.components.AiProjectEditorScreen
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
@@ -78,20 +80,32 @@ enum class AiProjectFilter(val label: String, val status: AiProjectStatus?) {
 @Composable
 fun AiProjectsScreen(
     viewModel: AiProjectViewModel,
+    templateViewModel: AiTemplateViewModel,
     onSettings: () -> Unit
 ) {
     val comic = LocalComicColors.current
     val context = LocalContext.current
     val projects by viewModel.projects.collectAsState()
+    val templates by templateViewModel.templates.collectAsState()
 
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(AiProjectFilter.ALL) }
     var editorProject by remember { mutableStateOf<AiProject?>(null) }
     var editorVisible by remember { mutableStateOf(false) }
+    var showTemplates by remember { mutableStateOf(false) }
+
+    if (showTemplates) {
+        AiTemplatesScreen(
+            viewModel = templateViewModel,
+            onBack = { showTemplates = false }
+        )
+        return
+    }
 
     if (editorVisible) {
         AiProjectEditorScreen(
             project = editorProject,
+            templates = templates,
             onBack = {
                 editorVisible = false
                 editorProject = null
@@ -139,6 +153,14 @@ fun AiProjectsScreen(
                     actionIconContentColor = comic.ink
                 ),
                 actions = {
+                    TextButton(
+                        onClick = { showTemplates = true },
+                        modifier = Modifier.semantics {
+                            contentDescription = "Plantillas de estructura"
+                        }
+                    ) {
+                        Text("Plantillas", color = comic.ink)
+                    }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Ajustes")
                     }
@@ -236,6 +258,9 @@ private fun AiProjectCard(project: AiProject, onClick: () -> Unit) {
             if (project.ideas.isNotEmpty()) append(". ${project.ideas.size} ideas")
             if (project.files.isNotEmpty()) append(". ${project.files.size} archivos")
             if (project.transcripts.isNotEmpty()) append(". ${project.transcripts.size} transcripciones")
+            if (project.structureTemplateIds.isNotEmpty()) {
+                append(". ${project.structureTemplateIds.size} plantillas vinculadas")
+            }
         }
     }
 
@@ -317,6 +342,9 @@ private fun AiProjectCard(project: AiProject, onClick: () -> Unit) {
                 if (project.ideas.isNotEmpty()) add("💡 ${project.ideas.size}")
                 if (project.files.isNotEmpty()) add("📎 ${project.files.size}")
                 if (project.transcripts.isNotEmpty()) add("🎙️ ${project.transcripts.size}")
+                if (project.structureTemplateIds.isNotEmpty()) {
+                    add("📋 ${project.structureTemplateIds.size}")
+                }
             }.joinToString(" · ")
             Text(
                 text = meta,

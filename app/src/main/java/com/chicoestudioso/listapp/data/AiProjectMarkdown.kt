@@ -10,7 +10,10 @@ import java.util.Locale
  */
 object AiProjectMarkdown {
 
-    fun build(project: AiProject): String = buildString {
+    fun build(
+        project: AiProject,
+        templates: List<AiStructureTemplate> = emptyList()
+    ): String = buildString {
         val dateFormat = SimpleDateFormat("dd MMM yyyy HH:mm", Locale.getDefault())
         appendLine("# ${project.title.ifBlank { "Proyecto IA" }}")
         appendLine()
@@ -87,6 +90,18 @@ object AiProjectMarkdown {
                     appendLine("_Audio adjunto: `${audio.name}`_")
                     appendLine()
                 }
+            }
+        }
+        appendLine()
+
+        if (templates.isNotEmpty()) {
+            appendLine("## Plantillas de estructura vinculadas")
+            appendLine()
+            templates.forEach { template ->
+                appendLine("### ${template.title.ifBlank { "Plantilla de estructura" }}")
+                appendLine()
+                appendLine(template.content.trim())
+                appendLine()
             }
         }
     }

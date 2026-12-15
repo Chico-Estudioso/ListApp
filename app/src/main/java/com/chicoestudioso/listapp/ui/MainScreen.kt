@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chicoestudioso.listapp.data.AiProjectViewModel
+import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.data.BackupJson
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.GoalViewModel
@@ -119,13 +120,15 @@ fun MainScreen(
     onAccessibilityChange: (Boolean, Boolean) -> Unit,
     viewModel: GoalViewModel = viewModel(),
     noteViewModel: NoteViewModel = viewModel(),
-    aiProjectViewModel: AiProjectViewModel = viewModel()
+    aiProjectViewModel: AiProjectViewModel = viewModel(),
+    aiTemplateViewModel: AiTemplateViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
     val goals by viewModel.goals.collectAsState()
     val notes by noteViewModel.notes.collectAsState()
     val aiProjects by aiProjectViewModel.projects.collectAsState()
+    val aiTemplates by aiTemplateViewModel.templates.collectAsState()
 
     var tab by rememberSaveable { mutableStateOf(MainTab.GOALS) }
     var filter by rememberSaveable { mutableStateOf(GoalFilter.ALL) }
@@ -146,12 +149,19 @@ fun MainScreen(
         if (uri != null) {
             val result = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { output ->
-                    output.write(BackupJson.encode(goals, notes, aiProjects).toByteArray(Charsets.UTF_8))
+                    output.write(
+                        BackupJson.encode(goals, notes, aiProjects, aiTemplates)
+                            .toByteArray(Charsets.UTF_8)
+                    )
                 } ?: error("Sin salida")
             }
             Toast.makeText(
                 context,
-                if (result.isSuccess) "Copia exportada (objetivos, notas y proyectos IA)" else "No se pudo exportar",
+                if (result.isSuccess) {
+                    "Copia exportada (objetivos, notas, proyectos y plantillas IA)"
+                } else {
+                    "No se pudo exportar"
+                },
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -173,9 +183,12 @@ fun MainScreen(
                 viewModel.replaceAll(imported.goals)
                 noteViewModel.replaceAll(imported.notes)
                 aiProjectViewModel.replaceAll(imported.aiProjects)
+                imported.aiTemplates?.let { aiTemplateViewModel.replaceAll(it) }
+                val templatesInfo = imported.aiTemplates?.let { "${it.size} plantillas" }
+                    ?: "plantillas actuales conservadas"
                 Toast.makeText(
                     context,
-                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas y ${imported.aiProjects.size} proyectos IA",
+                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas, ${imported.aiProjects.size} proyectos IA y $templatesInfo",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -328,6 +341,7 @@ fun MainScreen(
                 MainTab.AI -> {
                     AiProjectsScreen(
                         viewModel = aiProjectViewModel,
+                        templateViewModel = aiTemplateViewModel,
                         onSettings = { showSettings = true }
                     )
                 }
