@@ -3,9 +3,7 @@ package com.chicoestudioso.listapp.notifications
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.view.View
@@ -13,11 +11,11 @@ import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.chicoestudioso.listapp.MainActivity
 import com.chicoestudioso.listapp.R
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.GoalRepository
 import com.chicoestudioso.listapp.data.Priority
+import com.chicoestudioso.listapp.data.Recurrence
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -30,7 +28,11 @@ object NotificationHelper {
     const val ACTION_TOGGLE = "com.chicoestudioso.listapp.action.TOGGLE"
     const val ACTION_REFRESH = "com.chicoestudioso.listapp.action.REFRESH"
     const val ACTION_DISMISS = "com.chicoestudioso.listapp.action.DISMISS"
+    const val ACTION_MARK_DONE = "com.chicoestudioso.listapp.action.MARK_DONE"
+    const val ACTION_SNOOZE = "com.chicoestudioso.listapp.action.SNOOZE"
     const val EXTRA_GOAL_ID = "extra_goal_id"
+
+    const val SNOOZE_MINUTES = 10L
 
     private const val PREFS = "listapp_notifications"
     private const val KEY_ACTIVE = "active"
@@ -54,7 +56,7 @@ object NotificationHelper {
     fun isActive(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ACTIVE, false)
 
-    /** Si la notificación está visible, la regenera con los objetivos actuales. */
+    /** Si la notificación resumen está visible, la regenera con los objetivos actuales. */
     fun syncIfActive(context: Context) {
         if (isActive(context)) {
             showGoalsNotification(context, GoalRepository(context).loadGoals())
@@ -84,6 +86,7 @@ object NotificationHelper {
 
             val ordered = goals.sortedWith(
                 compareBy<Goal> { it.completed }
+                    .thenBy { it.order }
                     .thenBy { it.dueDate ?: Long.MAX_VALUE }
                     .thenByDescending { it.priority.ordinal }
             )
@@ -104,7 +107,7 @@ object NotificationHelper {
                             R.id.goal_check,
                             if (goal.completed) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_unchecked
                         )
-                        val toggle = toggleIntent(context, goal.id)
+                        val toggle = GoalIntents.toggle(context, goal.id)
                         setOnClickPendingIntent(R.id.goal_check, toggle)
                         setOnClickPendingIntent(R.id.goal_row, toggle)
                     }
@@ -117,14 +120,14 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setCustomContentView(small)
             .setCustomBigContentView(big)
-            .setContentIntent(openAppIntent(context))
+            .setContentIntent(GoalIntents.openApp(context))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
             .setAutoCancel(false)
-            .addAction(0, context.getString(R.string.notification_refresh), broadcast(context, ACTION_REFRESH, 10))
-            .addAction(0, context.getString(R.string.notification_dismiss), broadcast(context, ACTION_DISMISS, 11))
+            .addAction(0, context.getString(R.string.notification_refresh), GoalIntents.refresh(context))
+            .addAction(0, context.getString(R.string.notification_dismiss), GoalIntents.dismiss(context))
             .build()
 
         try {
@@ -137,6 +140,38 @@ object NotificationHelper {
             // Sin permiso POST_NOTIFICATIONS no se puede mostrar.
         }
     }
+
+    /** Notificación individual para un objetivo (recordatorio). */
+    fun showGoalNotification(context: Context, goal: Goal) {
+        createChannels(context)
+        if (!canNotify(context)) return
+
+        val text = metaText(goal)
+        val notification = NotificationCompat.Builder(context, CHANNEL_GOALS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(goal.title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(GoalIntents.openApp(context))
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .addAction(0, "Hecho", GoalIntents.markDone(context, goal.id))
+            .addAction(0, "Posponer ${SNOOZE_MINUTES} min", GoalIntents.snooze(context, goal.id))
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(goalNotificationId(goal.id), notification)
+        } catch (_: SecurityException) {
+            // Sin permiso.
+        }
+    }
+
+    fun cancelGoalNotification(context: Context, goalId: String) {
+        NotificationManagerCompat.from(context).cancel(goalNotificationId(goalId))
+    }
+
+    fun goalNotificationId(goalId: String): Int = 2000 + (goalId.hashCode() and 0x0FFFFFFF)
 
     fun cancelGoalsNotification(context: Context) {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
@@ -168,8 +203,23 @@ object NotificationHelper {
 
     private fun metaText(goal: Goal): String {
         val parts = mutableListOf(goal.category)
+        if (goal.subtasks.isNotEmpty()) {
+            parts.add("☑ ${goal.subtasks.count { it.done }}/${goal.subtasks.size}")
+        }
+        if (goal.recurrence != Recurrence.NONE) {
+            parts.add("🔁 ${goal.recurrence.label}")
+        }
+        if (goal.streak > 0) {
+            parts.add("🔥 ${goal.streak}")
+        }
         goal.dueDate?.let {
             parts.add("📅 " + SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(it)))
+        }
+        goal.reminderAt?.let {
+            parts.add("⏰ " + SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(it)))
+        }
+        if (goal.tags.isNotEmpty()) {
+            parts.add("#" + goal.tags.joinToString(" #"))
         }
         parts.add(
             when (goal.priority) {
@@ -179,38 +229,5 @@ object NotificationHelper {
             }
         )
         return parts.joinToString(" · ")
-    }
-
-    private fun toggleIntent(context: Context, goalId: String): PendingIntent =
-        broadcast(context, ACTION_TOGGLE, goalId.hashCode(), goalId)
-
-    private fun broadcast(
-        context: Context,
-        action: String,
-        requestCode: Int,
-        goalId: String? = null
-    ): PendingIntent {
-        val intent = Intent(context, NotificationActionReceiver::class.java).apply {
-            this.action = action
-            if (goalId != null) putExtra(EXTRA_GOAL_ID, goalId)
-        }
-        return PendingIntent.getBroadcast(
-            context,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun openAppIntent(context: Context): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        return PendingIntent.getActivity(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
     }
 }

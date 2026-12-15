@@ -1,6 +1,7 @@
 package com.chicoestudioso.listapp.data
 
 import android.content.Context
+import com.chicoestudioso.listapp.ui.theme.ComicPalette
 
 object AppSettings {
 
@@ -8,6 +9,8 @@ object AppSettings {
     private const val KEY_REMINDER_ENABLED = "reminder_enabled"
     private const val KEY_REMINDER_HOUR = "reminder_hour"
     private const val KEY_REMINDER_MINUTE = "reminder_minute"
+    private const val KEY_DARK_MODE = "dark_mode"
+    private const val KEY_PALETTE = "palette"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -24,6 +27,22 @@ object AppSettings {
             .putBoolean(KEY_REMINDER_ENABLED, enabled)
             .putInt(KEY_REMINDER_HOUR, hour)
             .putInt(KEY_REMINDER_MINUTE, minute)
+            .apply()
+    }
+
+    fun isDarkMode(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DARK_MODE, false)
+
+    fun palette(context: Context): ComicPalette {
+        val name = prefs(context).getString(KEY_PALETTE, ComicPalette.CLASSIC.name)
+            ?: ComicPalette.CLASSIC.name
+        return runCatching { ComicPalette.valueOf(name) }.getOrDefault(ComicPalette.CLASSIC)
+    }
+
+    fun setTheme(context: Context, darkMode: Boolean, palette: ComicPalette) {
+        prefs(context).edit()
+            .putBoolean(KEY_DARK_MODE, darkMode)
+            .putString(KEY_PALETTE, palette.name)
             .apply()
     }
 }

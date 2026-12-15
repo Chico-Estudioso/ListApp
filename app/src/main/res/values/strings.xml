@@ -9,4 +9,6 @@
     <string name="notification_refresh">Actualizar</string>
     <string name="notification_dismiss">Ocultar</string>
     <string name="notification_hint">Toca un objetivo para marcarlo</string>
+    <string name="widget_description">Tus objetivos pendientes con checkboxes</string>
+    <string name="widget_empty">Sin objetivos. ¡Añade uno!</string>
 </resources>

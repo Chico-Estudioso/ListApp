@@ -1,6 +1,10 @@
 package com.chicoestudioso.listapp.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,19 +17,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -33,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,28 +53,33 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chicoestudioso.listapp.data.Goal
+import com.chicoestudioso.listapp.data.GoalJson
 import com.chicoestudioso.listapp.data.GoalViewModel
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.ui.components.GoalCard
 import com.chicoestudioso.listapp.ui.components.GoalEditorDialog
 import com.chicoestudioso.listapp.ui.components.SettingsDialog
-import com.chicoestudioso.listapp.ui.theme.Ink
-import com.chicoestudioso.listapp.ui.theme.Paper
-import com.chicoestudioso.listapp.ui.theme.PopBlue
-import com.chicoestudioso.listapp.ui.theme.PopGreen
-import com.chicoestudioso.listapp.ui.theme.PopPink
-import com.chicoestudioso.listapp.ui.theme.PopYellow
+import com.chicoestudioso.listapp.ui.components.SubtasksDialog
+import com.chicoestudioso.listapp.ui.theme.ComicColors
+import com.chicoestudioso.listapp.ui.theme.ComicPalette
+import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 
 enum class GoalFilter(val label: String) {
     ALL("Todas"),
@@ -70,43 +87,112 @@ enum class GoalFilter(val label: String) {
     DONE("Hechas")
 }
 
+enum class SortMode(val label: String) {
+    MANUAL("Manual"),
+    PRIORITY("Prioridad"),
+    DUE_DATE("Fecha"),
+    TITLE("Título")
+}
+
 @Composable
-fun MainScreen(viewModel: GoalViewModel = viewModel()) {
+fun MainScreen(
+    darkMode: Boolean,
+    palette: ComicPalette,
+    onThemeChange: (Boolean, ComicPalette) -> Unit,
+    viewModel: GoalViewModel = viewModel()
+) {
     val context = LocalContext.current
+    val comic = LocalComicColors.current
     val goals by viewModel.goals.collectAsState()
 
     var filter by rememberSaveable { mutableStateOf(GoalFilter.ALL) }
     var categoryFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sortMode by rememberSaveable { mutableStateOf(SortMode.MANUAL) }
+    var showStats by rememberSaveable { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Goal?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Goal?>(null) }
+    var subtasksGoalId by remember { mutableStateOf<String?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val result = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    output.write(GoalJson.encode(goals).toByteArray(Charsets.UTF_8))
+                } ?: error("Sin salida")
+            }
+            Toast.makeText(
+                context,
+                if (result.isSuccess) "Copia exportada" else "No se pudo exportar",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val imported = runCatching {
+                context.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    ?.let { GoalJson.decode(it) }
+            }.getOrNull()
+            if (imported == null) {
+                Toast.makeText(context, "Archivo no válido", Toast.LENGTH_SHORT).show()
+            } else {
+                viewModel.replaceAll(imported)
+                Toast.makeText(context, "Importados ${imported.size} objetivos", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     val categories = remember(goals) { goals.map { it.category }.distinct().sorted() }
-
-    val filtered = remember(goals, filter, categoryFilter) {
-        goals
-            .filter { goal ->
-                val matchesFilter = when (filter) {
-                    GoalFilter.ALL -> true
-                    GoalFilter.PENDING -> !goal.completed
-                    GoalFilter.DONE -> goal.completed
-                }
-                matchesFilter && (categoryFilter == null || goal.category == categoryFilter)
+    val filtered = remember(goals, filter, categoryFilter, query, sortMode) {
+        val base = goals.filter { goal ->
+            val matchesFilter = when (filter) {
+                GoalFilter.ALL -> true
+                GoalFilter.PENDING -> !goal.completed
+                GoalFilter.DONE -> goal.completed
             }
-            .sortedWith(
+            val matchesCategory = categoryFilter == null || goal.category == categoryFilter
+            matchesFilter && matchesCategory && matchesQuery(goal, query)
+        }
+        when (sortMode) {
+            SortMode.MANUAL -> base.sortedBy { it.order }
+            SortMode.PRIORITY -> base.sortedWith(
+                compareBy<Goal> { it.completed }
+                    .thenByDescending { it.priority.ordinal }
+                    .thenBy { it.dueDate ?: Long.MAX_VALUE }
+            )
+            SortMode.DUE_DATE -> base.sortedWith(
                 compareBy<Goal> { it.completed }
                     .thenBy { it.dueDate ?: Long.MAX_VALUE }
-                    .thenByDescending { it.priority.ordinal }
             )
+            SortMode.TITLE -> base.sortedWith(
+                compareBy<Goal> { it.completed }
+                    .thenBy { it.title.lowercase() }
+            )
+        }
+    }
+
+    if (showStats) {
+        StatsScreen(goals = goals, onBack = { showStats = false })
+        return
     }
 
     Scaffold(
-        containerColor = Paper,
+        containerColor = comic.paper,
         topBar = {
             ComicTopBar(
                 onNotify = { NotificationHelper.showGoalsNotification(context, goals) },
+                onStats = { showStats = true },
                 onSettings = { showSettings = true },
                 onClearCompleted = { showClearConfirm = true }
             )
@@ -117,7 +203,7 @@ fun MainScreen(viewModel: GoalViewModel = viewModel()) {
                     editing = null
                     showEditor = true
                 },
-                containerColor = PopPink,
+                containerColor = comic.pink,
                 contentColor = Color.White
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Añadir objetivo")
@@ -130,42 +216,32 @@ fun MainScreen(viewModel: GoalViewModel = viewModel()) {
                 .padding(innerPadding)
         ) {
             StatsCard(goals)
+            SearchField(query = query, onQueryChange = { query = it })
             FiltersRow(
                 filter = filter,
                 onFilter = { filter = it },
                 categories = categories,
                 categoryFilter = categoryFilter,
-                onCategory = { categoryFilter = it }
+                onCategory = { categoryFilter = it },
+                sortMode = sortMode,
+                onSortMode = { sortMode = it }
             )
 
             if (filtered.isEmpty()) {
-                EmptyState()
+                EmptyState(isSearching = query.isNotBlank())
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 8.dp,
-                        bottom = 96.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(filtered, key = { it.id }) { goal ->
-                        GoalCard(
-                            goal = goal,
-                            onToggle = {
-                                viewModel.toggleGoal(goal.id)
-                                NotificationHelper.syncIfActive(context)
-                            },
-                            onEdit = {
-                                editing = goal
-                                showEditor = true
-                            },
-                            onDelete = { deleting = goal }
-                        )
-                    }
-                }
+                ReorderableGoalsList(
+                    goals = filtered,
+                    reorderEnabled = sortMode == SortMode.MANUAL,
+                    onMove = { from, to -> viewModel.moveGoal(from, to) },
+                    onToggle = { viewModel.toggleGoal(it.id) },
+                    onEdit = {
+                        editing = it
+                        showEditor = true
+                    },
+                    onDelete = { deleting = it },
+                    onSubtasks = { subtasksGoalId = it.id }
+                )
             }
         }
     }
@@ -185,13 +261,35 @@ fun MainScreen(viewModel: GoalViewModel = viewModel()) {
                 }
                 showEditor = false
                 editing = null
-                NotificationHelper.syncIfActive(context)
             }
         )
     }
 
     if (showSettings) {
-        SettingsDialog(onDismiss = { showSettings = false })
+        SettingsDialog(
+            darkMode = darkMode,
+            palette = palette,
+            onThemeChange = onThemeChange,
+            onExport = {
+                showSettings = false
+                exportLauncher.launch("listapp-backup-${System.currentTimeMillis()}.json")
+            },
+            onImport = {
+                showSettings = false
+                importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            },
+            onDismiss = { showSettings = false }
+        )
+    }
+
+    subtasksGoalId?.let { id ->
+        goals.firstOrNull { it.id == id }?.let { goal ->
+            SubtasksDialog(
+                goal = goal,
+                onToggle = { subtaskId -> viewModel.toggleSubtask(goal.id, subtaskId) },
+                onDismiss = { subtasksGoalId = null }
+            )
+        }
     }
 
     if (showClearConfirm) {
@@ -203,7 +301,6 @@ fun MainScreen(viewModel: GoalViewModel = viewModel()) {
                 Button(onClick = {
                     viewModel.clearCompleted()
                     showClearConfirm = false
-                    NotificationHelper.syncIfActive(context)
                 }) {
                     Text("Limpiar")
                 }
@@ -223,7 +320,6 @@ fun MainScreen(viewModel: GoalViewModel = viewModel()) {
                 Button(onClick = {
                     viewModel.deleteGoal(goal.id)
                     deleting = null
-                    NotificationHelper.syncIfActive(context)
                 }) {
                     Text("Borrar")
                 }
@@ -239,25 +335,42 @@ fun MainScreen(viewModel: GoalViewModel = viewModel()) {
 @Composable
 private fun ComicTopBar(
     onNotify: () -> Unit,
+    onStats: () -> Unit,
     onSettings: () -> Unit,
     onClearCompleted: () -> Unit
 ) {
+    val comic = LocalComicColors.current
+    var menuOpen by remember { mutableStateOf(false) }
+
     TopAppBar(
         title = { Text("Mis Objetivos", style = MaterialTheme.typography.titleLarge) },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = PopYellow,
-            titleContentColor = Ink,
-            actionIconContentColor = Ink
+            containerColor = comic.yellow,
+            titleContentColor = comic.ink,
+            actionIconContentColor = comic.ink
         ),
         actions = {
             IconButton(onClick = onNotify) {
                 Icon(Icons.Default.Notifications, contentDescription = "Mostrar notificación")
             }
-            IconButton(onClick = onClearCompleted) {
-                Icon(Icons.Default.Check, contentDescription = "Limpiar completados")
+            IconButton(onClick = onStats) {
+                Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Estadísticas")
             }
             IconButton(onClick = onSettings) {
                 Icon(Icons.Default.Settings, contentDescription = "Ajustes")
+            }
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Limpiar completados") },
+                    leadingIcon = { Icon(Icons.Default.Check, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onClearCompleted()
+                    }
+                )
             }
         }
     )
@@ -265,6 +378,7 @@ private fun ComicTopBar(
 
 @Composable
 private fun StatsCard(goals: List<Goal>) {
+    val comic = LocalComicColors.current
     val total = goals.size
     val done = goals.count { it.completed }
     val fraction = if (total == 0) 0f else done.toFloat() / total
@@ -274,8 +388,8 @@ private fun StatsCard(goals: List<Goal>) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(2.dp, Ink),
+        colors = CardDefaults.cardColors(containerColor = comic.card),
+        border = BorderStroke(2.dp, comic.ink),
         elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
@@ -283,13 +397,13 @@ private fun StatsCard(goals: List<Goal>) {
                 Text(
                     text = "Progreso",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    color = comic.ink,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = "$done/$total",
                     style = MaterialTheme.typography.titleLarge,
-                    color = PopBlue
+                    color = comic.blue
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -298,8 +412,8 @@ private fun StatsCard(goals: List<Goal>) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(14.dp),
-                color = PopGreen,
-                trackColor = PopYellow.copy(alpha = 0.35f)
+                color = comic.green,
+                trackColor = comic.yellow.copy(alpha = 0.35f)
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -309,10 +423,31 @@ private fun StatsCard(goals: List<Goal>) {
                     else -> "${total - done} pendiente(s) por conquistar"
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = Ink.copy(alpha = 0.75f)
+                color = comic.ink.copy(alpha = 0.75f)
             )
         }
     }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text("Buscar por título, etiqueta, categoría...") },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Default.Clear, contentDescription = "Limpiar búsqueda")
+                }
+            }
+        },
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    )
 }
 
 @Composable
@@ -321,8 +456,11 @@ private fun FiltersRow(
     onFilter: (GoalFilter) -> Unit,
     categories: List<String>,
     categoryFilter: String?,
-    onCategory: (String?) -> Unit
+    onCategory: (String?) -> Unit,
+    sortMode: SortMode,
+    onSortMode: (SortMode) -> Unit
 ) {
+    val comic = LocalComicColors.current
     Column {
         Row(
             modifier = Modifier
@@ -362,11 +500,127 @@ private fun FiltersRow(
                 }
             }
         }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Orden:",
+                style = MaterialTheme.typography.labelSmall,
+                color = comic.muted
+            )
+            SortMode.entries.forEach { option ->
+                FilterChip(
+                    selected = sortMode == option,
+                    onClick = { onSortMode(option) },
+                    label = { Text(option.label) }
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun EmptyState() {
+private fun ReorderableGoalsList(
+    goals: List<Goal>,
+    reorderEnabled: Boolean,
+    onMove: (String, String) -> Unit,
+    onToggle: (Goal) -> Unit,
+    onEdit: (Goal) -> Unit,
+    onDelete: (Goal) -> Unit,
+    onSubtasks: (Goal) -> Unit
+) {
+    val listState = rememberLazyListState()
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val latestGoals by rememberUpdatedState(goals)
+    val latestOnMove by rememberUpdatedState(onMove)
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        itemsIndexed(goals, key = { _, goal -> goal.id }) { _, goal ->
+            val isDragging = draggingId == goal.id
+            val dragHandleModifier = if (reorderEnabled) {
+                Modifier.pointerInput(goal.id) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = {
+                            draggingId = goal.id
+                            dragOffset = 0f
+                        },
+                        onDragCancel = {
+                            draggingId = null
+                            dragOffset = 0f
+                        },
+                        onDragEnd = {
+                            draggingId = null
+                            dragOffset = 0f
+                        },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            dragOffset += dragAmount.y
+                            val layoutInfo = listState.layoutInfo
+                            val currentInfo = layoutInfo.visibleItemsInfo
+                                .firstOrNull { it.key == goal.id } ?: return@detectDragGesturesAfterLongPress
+                            val threshold = currentInfo.size / 2f
+                            val currentGoals = latestGoals
+                            if (dragOffset > threshold) {
+                                val next = layoutInfo.visibleItemsInfo
+                                    .firstOrNull { it.index == currentInfo.index + 1 }
+                                val nextGoal = currentGoals.getOrNull(currentInfo.index + 1)
+                                if (next != null && nextGoal != null) {
+                                    latestOnMove(goal.id, nextGoal.id)
+                                    dragOffset -= (next.offset - currentInfo.offset).coerceAtLeast(1)
+                                } else {
+                                    dragOffset = threshold
+                                }
+                            } else if (dragOffset < -threshold) {
+                                val prev = layoutInfo.visibleItemsInfo
+                                    .firstOrNull { it.index == currentInfo.index - 1 }
+                                val prevGoal = currentGoals.getOrNull(currentInfo.index - 1)
+                                if (prev != null && prevGoal != null) {
+                                    latestOnMove(goal.id, prevGoal.id)
+                                    dragOffset += (currentInfo.offset - prev.offset).coerceAtLeast(1)
+                                } else {
+                                    dragOffset = -threshold
+                                }
+                            }
+                        }
+                    )
+                }
+            } else {
+                Modifier
+            }
+
+            GoalCard(
+                goal = goal,
+                onToggle = { onToggle(goal) },
+                onEdit = { onEdit(goal) },
+                onDelete = { onDelete(goal) },
+                onSubtasks = { onSubtasks(goal) },
+                showDragHandle = reorderEnabled,
+                dragHandleModifier = dragHandleModifier,
+                modifier = Modifier
+                    .zIndex(if (isDragging) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = if (isDragging) dragOffset else 0f
+                    }
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(isSearching: Boolean) {
+    val comic = LocalComicColors.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -377,20 +631,33 @@ private fun EmptyState() {
         Icon(
             imageVector = Icons.Default.Star,
             contentDescription = null,
-            tint = PopYellow,
+            tint = comic.yellow,
             modifier = Modifier.size(72.dp)
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "¡Aquí no hay nada!",
+            text = if (isSearching) "Sin resultados" else "¡Aquí no hay nada!",
             style = MaterialTheme.typography.headlineMedium,
-            color = Ink
+            color = comic.ink
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Pulsa el botón + para apuntar un objetivo.",
+            text = if (isSearching) {
+                "Prueba con otra búsqueda o cambia los filtros."
+            } else {
+                "Pulsa el botón + para apuntar un objetivo."
+            },
             style = MaterialTheme.typography.bodyMedium,
-            color = Ink.copy(alpha = 0.7f)
+            color = comic.ink.copy(alpha = 0.7f)
         )
     }
+}
+
+private fun matchesQuery(goal: Goal, query: String): Boolean {
+    val text = query.trim().lowercase()
+    if (text.isEmpty()) return true
+    return goal.title.lowercase().contains(text) ||
+        goal.category.lowercase().contains(text) ||
+        goal.tags.any { it.lowercase().contains(text) } ||
+        goal.subtasks.any { it.title.lowercase().contains(text) }
 }
