@@ -1,13 +1,11 @@
 package com.chicoestudioso.listapp.data
 
 import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.UUID
 
 /**
- * Persistencia simple basada en SharedPreferences + JSON.
- * Se eligió a propósito para no añadir Room/KSP y mantener el build ligero.
+ * Persistencia simple basada en SharedPreferences + JSON (sin Room/KSP).
+ * Incluye migración transparente de los campos nuevos y normalización de
+ * objetivos recurrentes al cargar.
  */
 class GoalRepository(context: Context) {
 
@@ -16,53 +14,103 @@ class GoalRepository(context: Context) {
 
     fun loadGoals(): List<Goal> {
         val raw = prefs.getString(KEY_GOALS, null) ?: return emptyList()
-        return runCatching {
-            val array = JSONArray(raw)
-            buildList {
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    add(
-                        Goal(
-                            id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
-                            title = obj.optString("title"),
-                            category = obj.optString("category", "General"),
-                            priority = runCatching {
-                                Priority.valueOf(obj.optString("priority", Priority.MEDIUM.name))
-                            }.getOrDefault(Priority.MEDIUM),
-                            dueDate = if (obj.isNull("dueDate")) null else obj.optLong("dueDate"),
-                            completed = obj.optBoolean("completed", false),
-                            createdAt = obj.optLong("createdAt", System.currentTimeMillis())
-                        )
-                    )
-                }
-            }
-        }.getOrDefault(emptyList())
+        val goals = runCatching { GoalJson.decode(raw) }.getOrDefault(emptyList())
+        return normalizeRecurring(goals)
     }
 
     fun saveGoals(goals: List<Goal>) {
-        val array = JSONArray()
-        goals.forEach { goal ->
-            array.put(
-                JSONObject().apply {
-                    put("id", goal.id)
-                    put("title", goal.title)
-                    put("category", goal.category)
-                    put("priority", goal.priority.name)
-                    if (goal.dueDate == null) put("dueDate", JSONObject.NULL) else put("dueDate", goal.dueDate)
-                    put("completed", goal.completed)
-                    put("createdAt", goal.createdAt)
-                }
-            )
-        }
-        prefs.edit().putString(KEY_GOALS, array.toString()).apply()
+        prefs.edit().putString(KEY_GOALS, GoalJson.encode(goals)).apply()
     }
 
     fun toggleGoal(id: String): List<Goal> {
-        val updated = loadGoals().map {
-            if (it.id == id) it.copy(completed = !it.completed) else it
+        val now = System.currentTimeMillis()
+        val updated = loadGoals().map { goal ->
+            if (goal.id == id) toggleInternal(goal, now) else goal
         }
         saveGoals(updated)
         return updated
+    }
+
+    fun setReminder(id: String, reminderAt: Long?): List<Goal> {
+        val updated = loadGoals().map {
+            if (it.id == id) it.copy(reminderAt = reminderAt) else it
+        }
+        saveGoals(updated)
+        return updated
+    }
+
+    private fun toggleInternal(goal: Goal, now: Long): Goal {
+        if (goal.recurrence == Recurrence.NONE) {
+            return if (goal.completed) {
+                goal.copy(completed = false, completedAt = null)
+            } else {
+                goal.copy(
+                    completed = true,
+                    completedAt = now,
+                    lastCompletedAt = now,
+                    completionLog = (goal.completionLog + now).takeLast(90)
+                )
+            }
+        }
+
+        return if (!goal.completed) {
+            val currentPeriod = periodStart(goal.recurrence, now)
+            val last = goal.lastCompletedAt
+            val newStreak = when {
+                last == null -> 1
+                periodStart(goal.recurrence, last) == currentPeriod -> goal.streak.coerceAtLeast(1)
+                periodStart(goal.recurrence, last) == periodStart(goal.recurrence, currentPeriod - 1) -> goal.streak + 1
+                else -> 1
+            }
+            goal.copy(
+                completed = true,
+                completedAt = now,
+                lastCompletedAt = now,
+                streak = newStreak,
+                bestStreak = maxOf(goal.bestStreak, newStreak),
+                completionLog = (goal.completionLog + now).takeLast(90)
+            )
+        } else {
+            val newStreak = (goal.streak - 1).coerceAtLeast(0)
+            goal.copy(completed = false, completedAt = null, streak = newStreak)
+        }
+    }
+
+    private fun normalizeRecurring(goals: List<Goal>): List<Goal> {
+        val now = System.currentTimeMillis()
+        var changed = false
+        val result = goals.map { original ->
+            if (original.recurrence == Recurrence.NONE) {
+                original
+            } else {
+                var goal = original
+                val currentStart = periodStart(goal.recurrence, now)
+                val last = goal.lastCompletedAt
+                if (goal.completed && last != null && periodStart(goal.recurrence, last) != currentStart) {
+                    goal = goal.copy(
+                        completed = false,
+                        completedAt = null,
+                        dueDate = periodEnd(goal.recurrence, now)
+                    )
+                    changed = true
+                }
+                if (!goal.completed && last != null && goal.streak != 0) {
+                    val lastStart = periodStart(goal.recurrence, last)
+                    val prevStart = periodStart(goal.recurrence, currentStart - 1)
+                    if (lastStart < prevStart) {
+                        goal = goal.copy(streak = 0)
+                        changed = true
+                    }
+                }
+                if (goal.dueDate == null) {
+                    goal = goal.copy(dueDate = periodEnd(goal.recurrence, now))
+                    changed = true
+                }
+                goal
+            }
+        }
+        if (changed) saveGoals(result)
+        return result
     }
 
     companion object {
