@@ -6,4 +6,7 @@
     <files-path
         name="updates"
         path="updates/" />
+    <files-path
+        name="backups"
+        path="backups/" />
 </paths>

@@ -14,6 +14,19 @@ object AppSettings {
     private const val KEY_LARGE_TEXT = "large_text"
     private const val KEY_HIGH_CONTRAST = "high_contrast"
     private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
+    private const val KEY_CUSTOM_THEME = "custom_theme"
+    private const val KEY_COMPACT_MODE = "compact_mode"
+    private const val KEY_AUTO_BACKUP = "auto_backup"
+    private const val KEY_LAST_BACKUP_AT = "last_backup_at"
+    private const val KEY_WIDGET_CATEGORY = "widget_category"
+    private const val KEY_WIDGET_TAG = "widget_tag"
+    private const val KEY_WIDGET_PENDING_ONLY = "widget_pending_only"
+    private const val KEY_WIDGET_MAX_ROWS = "widget_max_rows"
+    private const val KEY_FOCUS_GOAL_ID = "focus_goal_id"
+    private const val KEY_FOCUS_DURATION = "focus_duration"
+    private const val KEY_FOCUS_STARTED_AT = "focus_started_at"
+    private const val KEY_FOCUS_TOTAL_SESSIONS = "focus_total_sessions"
+    private const val KEY_FOCUS_TOTAL_MINUTES = "focus_total_minutes"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -69,6 +82,102 @@ object AppSettings {
     fun setDismissedUpdateTag(context: Context, tag: String) {
         prefs(context).edit()
             .putString(KEY_DISMISSED_UPDATE_TAG, tag)
+            .apply()
+    }
+
+    fun customTheme(context: Context): CustomTheme =
+        CustomThemeJson.decode(prefs(context).getString(KEY_CUSTOM_THEME, null))
+
+    fun setCustomTheme(context: Context, theme: CustomTheme) {
+        prefs(context).edit()
+            .putString(KEY_CUSTOM_THEME, CustomThemeJson.encode(theme))
+            .apply()
+    }
+
+    fun isCompactMode(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_COMPACT_MODE, false)
+
+    fun setCompactMode(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_COMPACT_MODE, enabled).apply()
+    }
+
+    fun isAutoBackupEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_BACKUP, false)
+
+    fun setAutoBackupEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_BACKUP, enabled).apply()
+    }
+
+    fun lastBackupAt(context: Context): Long? =
+        prefs(context).getLong(KEY_LAST_BACKUP_AT, 0L).takeIf { it > 0L }
+
+    fun setLastBackupAt(context: Context, time: Long) {
+        prefs(context).edit().putLong(KEY_LAST_BACKUP_AT, time).apply()
+    }
+
+    fun widgetCategory(context: Context): String? =
+        prefs(context).getString(KEY_WIDGET_CATEGORY, null)?.takeIf { it.isNotBlank() }
+
+    fun widgetTag(context: Context): String? =
+        prefs(context).getString(KEY_WIDGET_TAG, null)?.takeIf { it.isNotBlank() }
+
+    fun widgetPendingOnly(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_WIDGET_PENDING_ONLY, false)
+
+    fun widgetMaxRows(context: Context): Int =
+        prefs(context).getInt(KEY_WIDGET_MAX_ROWS, 5).coerceIn(1, 10)
+
+    fun setWidgetConfig(
+        context: Context,
+        category: String?,
+        tag: String?,
+        pendingOnly: Boolean,
+        maxRows: Int
+    ) {
+        prefs(context).edit()
+            .putString(KEY_WIDGET_CATEGORY, category?.takeIf { it.isNotBlank() })
+            .putString(KEY_WIDGET_TAG, tag?.takeIf { it.isNotBlank() })
+            .putBoolean(KEY_WIDGET_PENDING_ONLY, pendingOnly)
+            .putInt(KEY_WIDGET_MAX_ROWS, maxRows.coerceIn(1, 10))
+            .apply()
+    }
+
+    fun activeFocusGoalId(context: Context): String? =
+        prefs(context).getString(KEY_FOCUS_GOAL_ID, null)?.takeIf { it.isNotBlank() }
+
+    fun focusDurationMinutes(context: Context): Int =
+        prefs(context).getInt(KEY_FOCUS_DURATION, 25).coerceIn(1, 180)
+
+    fun focusStartedAt(context: Context): Long =
+        prefs(context).getLong(KEY_FOCUS_STARTED_AT, 0L)
+
+    fun startFocus(context: Context, goalId: String, minutes: Int, startedAt: Long) {
+        prefs(context).edit()
+            .putString(KEY_FOCUS_GOAL_ID, goalId)
+            .putInt(KEY_FOCUS_DURATION, minutes.coerceIn(1, 180))
+            .putLong(KEY_FOCUS_STARTED_AT, startedAt)
+            .apply()
+    }
+
+    fun clearFocus(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_FOCUS_GOAL_ID)
+            .remove(KEY_FOCUS_DURATION)
+            .remove(KEY_FOCUS_STARTED_AT)
+            .apply()
+    }
+
+    fun focusTotalSessions(context: Context): Int =
+        prefs(context).getInt(KEY_FOCUS_TOTAL_SESSIONS, 0)
+
+    fun focusTotalMinutes(context: Context): Int =
+        prefs(context).getInt(KEY_FOCUS_TOTAL_MINUTES, 0)
+
+    fun recordFocusSession(context: Context, minutes: Int) {
+        val prefs = prefs(context)
+        prefs.edit()
+            .putInt(KEY_FOCUS_TOTAL_SESSIONS, prefs.getInt(KEY_FOCUS_TOTAL_SESSIONS, 0) + 1)
+            .putInt(KEY_FOCUS_TOTAL_MINUTES, prefs.getInt(KEY_FOCUS_TOTAL_MINUTES, 0) + minutes)
             .apply()
     }
 }

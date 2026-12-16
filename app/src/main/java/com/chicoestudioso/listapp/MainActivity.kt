@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.content.ContextCompat
 import com.chicoestudioso.listapp.data.AppSettings
+import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.GoalViewModel
 import com.chicoestudioso.listapp.ui.MainScreen
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
@@ -42,6 +43,8 @@ class MainActivity : ComponentActivity() {
             var palette by remember { mutableStateOf(AppSettings.palette(context)) }
             var largeText by remember { mutableStateOf(AppSettings.isLargeText(context)) }
             var highContrast by remember { mutableStateOf(AppSettings.isHighContrast(context)) }
+            var customTheme by remember { mutableStateOf(AppSettings.customTheme(context)) }
+            var compactMode by remember { mutableStateOf(AppSettings.isCompactMode(context)) }
 
             val baseDensity = LocalDensity.current
             val scaledDensity = Density(
@@ -50,17 +53,33 @@ class MainActivity : ComponentActivity() {
             )
 
             CompositionLocalProvider(LocalDensity provides scaledDensity) {
-                ListAppTheme(darkMode = darkMode, palette = palette, highContrast = highContrast) {
+                ListAppTheme(
+                    darkMode = darkMode,
+                    palette = palette,
+                    highContrast = highContrast,
+                    customTheme = customTheme,
+                    compactMode = compactMode
+                ) {
                     MainScreen(
                         darkMode = darkMode,
                         palette = palette,
+                        customTheme = customTheme,
+                        compactMode = compactMode,
+                        largeText = largeText,
+                        highContrast = highContrast,
                         onThemeChange = { newDark, newPalette ->
                             darkMode = newDark
                             palette = newPalette
                             AppSettings.setTheme(context, newDark, newPalette)
                         },
-                        largeText = largeText,
-                        highContrast = highContrast,
+                        onCustomThemeChange = { newTheme: CustomTheme ->
+                            customTheme = newTheme
+                            AppSettings.setCustomTheme(context, newTheme)
+                        },
+                        onCompactModeChange = { enabled ->
+                            compactMode = enabled
+                            AppSettings.setCompactMode(context, enabled)
+                        },
                         onAccessibilityChange = { newLargeText, newHighContrast ->
                             largeText = newLargeText
                             highContrast = newHighContrast

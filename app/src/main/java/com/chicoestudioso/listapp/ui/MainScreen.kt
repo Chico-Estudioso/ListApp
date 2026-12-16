@@ -83,11 +83,18 @@ import com.chicoestudioso.listapp.data.AiProjectViewModel
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.BackupJson
+import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.GoalViewModel
+import com.chicoestudioso.listapp.data.Note
+import com.chicoestudioso.listapp.data.NoteCheckItem
+import com.chicoestudioso.listapp.data.NoteColor
 import com.chicoestudioso.listapp.data.NoteViewModel
 import com.chicoestudioso.listapp.data.RecipeViewModel
+import com.chicoestudioso.listapp.data.SubTask
 import com.chicoestudioso.listapp.notifications.NotificationHelper
+import com.chicoestudioso.listapp.ui.components.FocusDialog
+import com.chicoestudioso.listapp.ui.components.GlobalSearchDialog
 import com.chicoestudioso.listapp.ui.components.GoalCard
 import com.chicoestudioso.listapp.ui.components.GoalEditorDialog
 import com.chicoestudioso.listapp.ui.components.SettingsDialog
@@ -97,6 +104,7 @@ import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.components.UpdateAvailableDialog
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.LocalCompactMode
 import com.chicoestudioso.listapp.updates.AppUpdater
 import com.chicoestudioso.listapp.updates.UpdateInfo
 
@@ -124,9 +132,13 @@ enum class MainTab(val label: String) {
 fun MainScreen(
     darkMode: Boolean,
     palette: ComicPalette,
+    customTheme: CustomTheme,
+    compactMode: Boolean,
     largeText: Boolean,
     highContrast: Boolean,
     onThemeChange: (Boolean, ComicPalette) -> Unit,
+    onCustomThemeChange: (CustomTheme) -> Unit,
+    onCompactModeChange: (Boolean) -> Unit,
     onAccessibilityChange: (Boolean, Boolean) -> Unit,
     viewModel: GoalViewModel = viewModel(),
     noteViewModel: NoteViewModel = viewModel(),
@@ -141,6 +153,7 @@ fun MainScreen(
     val aiProjects by aiProjectViewModel.projects.collectAsState()
     val aiTemplates by aiTemplateViewModel.templates.collectAsState()
     val recipes by recipeViewModel.recipes.collectAsState()
+    val mealPlan by recipeViewModel.mealPlan.collectAsState()
 
     var tab by rememberSaveable { mutableStateOf(MainTab.GOALS) }
     var filter by rememberSaveable { mutableStateOf(GoalFilter.ALL) }
@@ -152,10 +165,54 @@ fun MainScreen(
     var editing by remember { mutableStateOf<Goal?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
+    var showFocusDialog by remember { mutableStateOf(false) }
+    var showGlobalSearch by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Goal?>(null) }
     var subtasksGoalId by remember { mutableStateOf<String?>(null) }
+    var pendingNoteId by remember { mutableStateOf<String?>(null) }
+    var pendingProjectId by remember { mutableStateOf<String?>(null) }
+    var pendingRecipeId by remember { mutableStateOf<String?>(null) }
     var autoUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+
+    val createNoteFromList: (String, List<String>) -> Unit = { title, items ->
+        val clean = items.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        if (clean.isNotEmpty()) {
+            noteViewModel.saveNote(
+                Note(
+                    title = title,
+                    isChecklist = true,
+                    checklist = clean.map { NoteCheckItem(text = it) },
+                    color = NoteColor.YELLOW,
+                    tags = listOf("receta", "compra")
+                )
+            )
+            Toast.makeText(
+                context,
+                "Nota creada con ${clean.size} elemento(s)",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val createGoalFromList: (String, List<String>) -> Unit = { title, items ->
+        val clean = items.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        if (clean.isNotEmpty()) {
+            viewModel.addGoal(
+                Goal(
+                    title = title,
+                    category = "Compras",
+                    subtasks = clean.map { SubTask(title = it) },
+                    tags = listOf("receta", "compra")
+                )
+            )
+            Toast.makeText(
+                context,
+                "Objetivo creado con ${clean.size} subtarea(s)",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
 
     LaunchedEffect(Unit) {
         val info = runCatching { AppUpdater.checkForUpdate(context) }.getOrNull()
@@ -171,7 +228,7 @@ fun MainScreen(
             val result = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { output ->
                     output.write(
-                        BackupJson.encode(goals, notes, aiProjects, aiTemplates, recipes)
+                        BackupJson.encode(goals, notes, aiProjects, aiTemplates, recipes, mealPlan)
                             .toByteArray(Charsets.UTF_8)
                     )
                 } ?: error("Sin salida")
@@ -179,7 +236,7 @@ fun MainScreen(
             Toast.makeText(
                 context,
                 if (result.isSuccess) {
-                    "Copia exportada (objetivos, notas, proyectos, plantillas IA y recetas)"
+                    "Copia exportada (objetivos, notas, proyectos, plantillas IA, recetas y menú)"
                 } else {
                     "No se pudo exportar"
                 },
@@ -206,13 +263,16 @@ fun MainScreen(
                 aiProjectViewModel.replaceAll(imported.aiProjects)
                 imported.aiTemplates?.let { aiTemplateViewModel.replaceAll(it) }
                 imported.recipes?.let { recipeViewModel.replaceAll(it) }
+                imported.mealPlan?.let { recipeViewModel.replaceMealPlan(it) }
                 val templatesInfo = imported.aiTemplates?.let { "${it.size} plantillas" }
                     ?: "plantillas actuales conservadas"
                 val recipesInfo = imported.recipes?.let { "${it.size} recetas" }
                     ?: "recetas actuales conservadas"
+                val mealInfo = imported.mealPlan?.let { "${it.size} comidas planificadas" }
+                    ?: "menú actual conservado"
                 Toast.makeText(
                     context,
-                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas, ${imported.aiProjects.size} proyectos IA, $templatesInfo y $recipesInfo",
+                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas, ${imported.aiProjects.size} proyectos IA, $templatesInfo, $recipesInfo y $mealInfo",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -249,7 +309,13 @@ fun MainScreen(
     }
 
     if (showStats) {
-        StatsScreen(goals = goals, onBack = { showStats = false })
+        StatsScreen(
+            goals = goals,
+            notes = notes,
+            projects = aiProjects,
+            recipes = recipes,
+            onBack = { showStats = false }
+        )
         return
     }
 
@@ -310,6 +376,8 @@ fun MainScreen(
                                 onStats = { showStats = true },
                                 onThemePicker = { showThemePicker = true },
                                 onSettings = { showSettings = true },
+                                onGlobalSearch = { showGlobalSearch = true },
+                                onFocus = { showFocusDialog = true },
                                 onClearCompleted = { showClearConfirm = true }
                             )
                         },
@@ -331,7 +399,9 @@ fun MainScreen(
                                 .fillMaxSize()
                                 .padding(innerPadding)
                         ) {
-                            StatsCard(goals)
+                            if (!LocalCompactMode.current) {
+                                StatsCard(goals)
+                            }
                             SearchField(query = query, onQueryChange = { query = it })
                             FiltersRow(
                                 filter = filter,
@@ -367,7 +437,10 @@ fun MainScreen(
                     NotesScreen(
                         viewModel = noteViewModel,
                         onThemePicker = { showThemePicker = true },
-                        onSettings = { showSettings = true }
+                        onSettings = { showSettings = true },
+                        onGlobalSearch = { showGlobalSearch = true },
+                        openNoteId = pendingNoteId,
+                        onOpenNoteHandled = { pendingNoteId = null }
                     )
                 }
 
@@ -376,7 +449,10 @@ fun MainScreen(
                         viewModel = aiProjectViewModel,
                         templateViewModel = aiTemplateViewModel,
                         onThemePicker = { showThemePicker = true },
-                        onSettings = { showSettings = true }
+                        onSettings = { showSettings = true },
+                        onGlobalSearch = { showGlobalSearch = true },
+                        openProjectId = pendingProjectId,
+                        onOpenProjectHandled = { pendingProjectId = null }
                     )
                 }
 
@@ -384,7 +460,12 @@ fun MainScreen(
                     RecipesScreen(
                         viewModel = recipeViewModel,
                         onThemePicker = { showThemePicker = true },
-                        onSettings = { showSettings = true }
+                        onSettings = { showSettings = true },
+                        onCreateNote = createNoteFromList,
+                        onCreateGoal = createGoalFromList,
+                        onGlobalSearch = { showGlobalSearch = true },
+                        openRecipeId = pendingRecipeId,
+                        onOpenRecipeHandled = { pendingRecipeId = null }
                     )
                 }
             }
@@ -420,12 +501,52 @@ fun MainScreen(
         )
     }
 
+    if (showFocusDialog) {
+        FocusDialog(
+            goals = goals,
+            onDismiss = { showFocusDialog = false }
+        )
+    }
+
+    if (showGlobalSearch) {
+        GlobalSearchDialog(
+            goals = goals,
+            notes = notes,
+            projects = aiProjects,
+            recipes = recipes,
+            onOpenGoal = { goal ->
+                showGlobalSearch = false
+                tab = MainTab.GOALS
+                editing = goal
+                showEditor = true
+            },
+            onOpenNote = { note ->
+                showGlobalSearch = false
+                tab = MainTab.NOTES
+                pendingNoteId = note.id
+            },
+            onOpenProject = { project ->
+                showGlobalSearch = false
+                tab = MainTab.AI
+                pendingProjectId = project.id
+            },
+            onOpenRecipe = { recipe ->
+                showGlobalSearch = false
+                tab = MainTab.RECIPES
+                pendingRecipeId = recipe.id
+            },
+            onDismiss = { showGlobalSearch = false }
+        )
+    }
+
     if (showThemePicker) {
         ThemePickerDialog(
             darkMode = darkMode,
             palette = palette,
             highContrast = highContrast,
+            customTheme = customTheme,
             onThemeChange = onThemeChange,
+            onCustomThemeChange = onCustomThemeChange,
             onDismiss = { showThemePicker = false }
         )
     }
@@ -434,9 +555,13 @@ fun MainScreen(
         SettingsDialog(
             darkMode = darkMode,
             palette = palette,
+            customTheme = customTheme,
+            compactMode = compactMode,
             largeText = largeText,
             highContrast = highContrast,
             onThemeChange = onThemeChange,
+            onCustomThemeChange = onCustomThemeChange,
+            onCompactModeChange = onCompactModeChange,
             onAccessibilityChange = onAccessibilityChange,
             onExport = {
                 showSettings = false
@@ -506,6 +631,8 @@ private fun ComicTopBar(
     onStats: () -> Unit,
     onThemePicker: () -> Unit,
     onSettings: () -> Unit,
+    onGlobalSearch: () -> Unit,
+    onFocus: () -> Unit,
     onClearCompleted: () -> Unit
 ) {
     val comic = LocalComicColors.current
@@ -519,6 +646,9 @@ private fun ComicTopBar(
             actionIconContentColor = comic.ink
         ),
         actions = {
+            IconButton(onClick = onGlobalSearch) {
+                Icon(Icons.Default.Search, contentDescription = "Búsqueda global")
+            }
             IconButton(onClick = onStats) {
                 Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Estadísticas")
             }
@@ -530,6 +660,14 @@ private fun ComicTopBar(
                 Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Modo enfoque / Pomodoro") },
+                    leadingIcon = { Icon(Icons.Default.Star, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onFocus()
+                    }
+                )
                 DropdownMenuItem(
                     text = { Text("Mostrar notificación") },
                     leadingIcon = { Icon(Icons.Default.Notifications, contentDescription = null) },
