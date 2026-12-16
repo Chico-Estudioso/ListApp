@@ -742,7 +742,7 @@ fun AiProjectEditorScreen(
                             .padding(vertical = 4.dp)
                     ) {
                         if (transcript.text.isNotBlank()) {
-                            Text(
+                            LinkifiedText(
                                 text = transcript.text,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = comic.ink
@@ -819,7 +819,7 @@ fun AiProjectEditorScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     SelectionContainer {
-                        Text(
+                        LinkifiedText(
                             text = markdownPreview,
                             style = MaterialTheme.typography.bodySmall,
                             color = LocalComicColors.current.ink

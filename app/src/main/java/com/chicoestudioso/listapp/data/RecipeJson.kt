@@ -38,6 +38,26 @@ object RecipeJson {
                     put("favorite", recipe.favorite)
                     put("cookCount", recipe.cookCount)
                     recipe.lastCookedAt?.let { put("lastCookedAt", it) }
+                    recipe.coverImage?.let { cover ->
+                        put("coverImage", AttachmentJson.encode(listOf(cover)).optJSONObject(0))
+                    }
+                    put(
+                        "stepPhotos",
+                        JSONArray().apply {
+                            recipe.stepPhotos.forEach { photo ->
+                                put(
+                                    JSONObject().apply {
+                                        put("id", photo.id)
+                                        put("stepIndex", photo.stepIndex)
+                                        put(
+                                            "attachment",
+                                            AttachmentJson.encode(listOf(photo.attachment)).optJSONObject(0)
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    )
                     put("createdAt", recipe.createdAt)
                     put("updatedAt", recipe.updatedAt)
                 }
@@ -72,12 +92,35 @@ object RecipeJson {
                     } else {
                         null
                     },
+                    coverImage = obj.optJSONObject("coverImage")?.let { cover ->
+                        AttachmentJson.decode(JSONArray().put(cover)).firstOrNull()
+                    },
+                    stepPhotos = parseStepPhotos(obj.optJSONArray("stepPhotos")),
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                     updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
                 )
             )
         }
         return recipes
+    }
+
+    private fun parseStepPhotos(array: JSONArray?): List<RecipeStepPhoto> {
+        if (array == null) return emptyList()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val attachment = obj.optJSONObject("attachment")?.let { attachmentObj ->
+                    AttachmentJson.decode(JSONArray().put(attachmentObj)).firstOrNull()
+                } ?: continue
+                add(
+                    RecipeStepPhoto(
+                        id = obj.optString("id").ifBlank { java.util.UUID.randomUUID().toString() },
+                        stepIndex = obj.optInt("stepIndex", 0).coerceAtLeast(0),
+                        attachment = attachment
+                    )
+                )
+            }
+        }
     }
 
     private fun parseSuggestions(array: JSONArray?): List<RecipeSuggestion> {

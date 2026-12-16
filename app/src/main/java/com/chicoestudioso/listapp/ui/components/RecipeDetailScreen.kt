@@ -3,7 +3,11 @@ package com.chicoestudioso.listapp.ui.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -57,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,6 +70,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.data.NoteAttachment
+import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import java.text.SimpleDateFormat
@@ -82,7 +90,11 @@ fun RecipeDetailScreen(
     onToggleFavorite: () -> Unit,
     onMarkCooked: () -> Unit,
     onAddSuggestion: (String) -> Unit,
-    onDeleteSuggestion: (String) -> Unit
+    onDeleteSuggestion: (String) -> Unit,
+    onCreateNoteFromIngredients: () -> Unit = {},
+    onCreateGoalFromIngredients: () -> Unit = {},
+    onAddStepPhoto: (Int, Uri) -> Unit = { _, _ -> },
+    onRemoveStepPhoto: (String) -> Unit = {}
 ) {
     val comic = LocalComicColors.current
     val context = LocalContext.current
@@ -91,6 +103,17 @@ fun RecipeDetailScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var checkedIngredients by remember(recipe.id) { mutableStateOf(emptySet<Int>()) }
     var suggestionInput by remember(recipe.id) { mutableStateOf("") }
+    var pendingPhotoStep by remember(recipe.id) { mutableStateOf<Int?>(null) }
+
+    val stepPhotoLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        val step = pendingPhotoStep
+        if (uri != null && step != null) {
+            onAddStepPhoto(step, uri)
+        }
+        pendingPhotoStep = null
+    }
 
     Scaffold(
         containerColor = comic.paper,
@@ -184,9 +207,18 @@ fun RecipeDetailScreen(
                                 )
                             )
                             Toast.makeText(context, "Lista de la compra copiada", Toast.LENGTH_SHORT).show()
-                        }
+                        },
+                        onCreateNote = onCreateNoteFromIngredients,
+                        onCreateGoal = onCreateGoalFromIngredients
                     )
-                    2 -> RecipeStepsPage(recipe)
+                    2 -> RecipeStepsPage(
+                        recipe = recipe,
+                        onPickPhoto = { stepIndex ->
+                            pendingPhotoStep = stepIndex
+                            stepPhotoLauncher.launch("image/*")
+                        },
+                        onRemovePhoto = onRemoveStepPhoto
+                    )
                     3 -> RecipeRecommendationsPage(recipe)
                     else -> RecipeNotesPage(
                         recipe = recipe,
@@ -233,8 +265,23 @@ private fun RecipeSummaryPage(
     val comic = LocalComicColors.current
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
 
+    recipe.coverImage?.let { cover ->
+        val bitmap = remember(cover.localPath) { NoteFileStore.imageThumbnail(cover, 900) }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Foto de portada de ${recipe.title.ifBlank { "la receta" }}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(190.dp)
+                    .clip(RoundedCornerShape(18.dp))
+            )
+        }
+    }
+
     if (recipe.description.isNotBlank()) {
-        Text(
+        LinkifiedText(
             text = recipe.description,
             style = MaterialTheme.typography.bodyLarge,
             color = comic.ink
@@ -334,7 +381,9 @@ private fun RecipeShoppingPage(
     recipe: Recipe,
     checkedIngredients: Set<Int>,
     onToggleIngredient: (Int) -> Unit,
-    onCopyList: () -> Unit
+    onCopyList: () -> Unit,
+    onCreateNote: () -> Unit,
+    onCreateGoal: () -> Unit
 ) {
     val comic = LocalComicColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -362,6 +411,23 @@ private fun RecipeShoppingPage(
             color = comic.muted
         )
     } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = onCreateNote,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("📝 A nota")
+            }
+            OutlinedButton(
+                onClick = onCreateGoal,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("🎯 A objetivo")
+            }
+        }
         recipe.ingredients.forEachIndexed { index, ingredient ->
             val checked = index in checkedIngredients
             Row(
@@ -401,7 +467,11 @@ private fun RecipeShoppingPage(
 }
 
 @Composable
-private fun RecipeStepsPage(recipe: Recipe) {
+private fun RecipeStepsPage(
+    recipe: Recipe,
+    onPickPhoto: (Int) -> Unit,
+    onRemovePhoto: (String) -> Unit
+) {
     val comic = LocalComicColors.current
     Text(
         "Pasos",
@@ -416,35 +486,85 @@ private fun RecipeStepsPage(recipe: Recipe) {
         )
     } else {
         recipe.steps.forEachIndexed { index, step ->
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(comic.card, RoundedCornerShape(16.dp))
                     .padding(12.dp),
-                verticalAlignment = Alignment.Top
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(comic.yellow),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = (index + 1).toString(),
-                        style = MaterialTheme.typography.titleSmall,
+                Row(verticalAlignment = Alignment.Top) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(comic.yellow),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = (index + 1).toString(),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = comic.ink,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    LinkifiedText(
+                        text = step,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = comic.ink,
-                        fontWeight = FontWeight.Bold
+                        modifier = Modifier.weight(1f)
                     )
                 }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = step,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = comic.ink,
-                    modifier = Modifier.weight(1f)
-                )
+                val photos = recipe.stepPhotos.filter { it.stepIndex == index }
+                if (photos.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        photos.forEach { photo ->
+                            StepPhotoThumbnail(
+                                attachment = photo.attachment,
+                                onRemove = { onRemovePhoto(photo.id) }
+                            )
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = { onPickPhoto(index) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (photos.isEmpty()) "📷 Añadir foto al paso" else "📷 Añadir otra foto")
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun StepPhotoThumbnail(
+    attachment: NoteAttachment,
+    onRemove: () -> Unit
+) {
+    val comic = LocalComicColors.current
+    val bitmap = remember(attachment.localPath) { NoteFileStore.imageThumbnail(attachment, 420) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Foto del paso: ${attachment.name}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(110.dp)
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        } else {
+            Text("🖼️", style = MaterialTheme.typography.displaySmall)
+        }
+        TextButton(onClick = onRemove) {
+            Text("Quitar", color = comic.danger)
         }
     }
 }
@@ -474,7 +594,7 @@ private fun RecipeRecommendationsPage(recipe: Recipe) {
             ) {
                 Text("💡", style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.width(8.dp))
-                Text(
+                LinkifiedText(
                     text = recommendation,
                     style = MaterialTheme.typography.bodyLarge,
                     color = comic.ink,
@@ -539,7 +659,7 @@ private fun RecipeNotesPage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    LinkifiedText(
                         text = "📝 ${suggestion.text}",
                         style = MaterialTheme.typography.bodyLarge,
                         color = comic.ink

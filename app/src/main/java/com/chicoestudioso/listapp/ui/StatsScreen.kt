@@ -33,11 +33,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.data.AiProject
+import com.chicoestudioso.listapp.data.AiProjectStatus
+import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.Goal
+import com.chicoestudioso.listapp.data.Note
+import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.data.Recurrence
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
@@ -50,10 +56,24 @@ private data class DayStat(val label: String, val count: Int)
 
 private data class CategoryStat(val category: String, val total: Int, val done: Int)
 
+private data class Achievement(
+    val icon: String,
+    val title: String,
+    val description: String,
+    val unlocked: Boolean
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(goals: List<Goal>, onBack: () -> Unit) {
+fun StatsScreen(
+    goals: List<Goal>,
+    notes: List<Note> = emptyList(),
+    projects: List<AiProject> = emptyList(),
+    recipes: List<Recipe> = emptyList(),
+    onBack: () -> Unit
+) {
     val comic = LocalComicColors.current
+    val context = LocalContext.current
 
     val total = goals.size
     val done = goals.count { it.completed }
@@ -65,6 +85,28 @@ fun StatsScreen(goals: List<Goal>, onBack: () -> Unit) {
     val week = remember(goals) { buildWeekStats(goals) }
     val categories = remember(goals) { buildCategoryStats(goals) }
     val maxWeek = week.maxOfOrNull { it.count } ?: 0
+    val focusSessions = remember { AppSettings.focusTotalSessions(context) }
+    val focusMinutes = remember { AppSettings.focusTotalMinutes(context) }
+    val cookedTotal = recipes.sumOf { it.cookCount }
+    val doneProjects = projects.count { it.status == AiProjectStatus.DONE }
+    val weekCompletions = remember(goals) { countCompletionsSince(goals, 7) }
+    val monthCompletions = remember(goals) { countCompletionsSince(goals, 30) }
+    val weekRecipes = remember(recipes) { countRecipesCookedSince(recipes, 7) }
+    val monthRecipes = remember(recipes) { countRecipesCookedSince(recipes, 30) }
+    val achievements = remember(goals, notes, projects, recipes, maxStreak, totalCompletions, focusSessions, cookedTotal, doneProjects) {
+        buildAchievements(
+            goals = goals,
+            notes = notes,
+            projects = projects,
+            recipes = recipes,
+            maxStreak = maxStreak,
+            totalCompletions = totalCompletions,
+            focusSessions = focusSessions,
+            cookedTotal = cookedTotal,
+            doneProjects = doneProjects
+        )
+    }
+    val unlockedAchievements = achievements.count { it.unlocked }
 
     Scaffold(
         containerColor = comic.paper,
@@ -110,7 +152,80 @@ fun StatsScreen(goals: List<Goal>, onBack: () -> Unit) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         StatTile("Hábitos", habits.size.toString(), comic.purple, comic, Modifier.weight(1f))
-                        StatTile("Logros", totalCompletions.toString(), comic.green, comic, Modifier.weight(1f))
+                        StatTile("Completados totales", totalCompletions.toString(), comic.green, comic, Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatTile("Enfoque", "$focusSessions sesiones", comic.blue, comic, Modifier.weight(1f))
+                        StatTile("Minutos enfoque", focusMinutes.toString(), comic.orange, comic, Modifier.weight(1f))
+                    }
+                }
+            }
+
+            SectionCard("Resumen semanal y mensual", comic) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Esta semana: $weekCompletions objetivo(s) completado(s) · $weekRecipes receta(s) cocinada(s)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = comic.ink
+                    )
+                    Text(
+                        "Últimos 30 días: $monthCompletions objetivo(s) completado(s) · $monthRecipes receta(s) cocinada(s)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = comic.ink
+                    )
+                    Text(
+                        "Logros desbloqueados: $unlockedAchievements de ${achievements.size}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.muted
+                    )
+                }
+            }
+
+            SectionCard("Logros ($unlockedAchievements/${achievements.size})", comic) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    achievements.forEach { achievement ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (achievement.unlocked) {
+                                        comic.green.copy(alpha = 0.14f)
+                                    } else {
+                                        comic.muted.copy(alpha = 0.10f)
+                                    },
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .padding(10.dp)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription =
+                                        "${achievement.title}: ${achievement.description}. " +
+                                        if (achievement.unlocked) "Desbloqueado" else "Bloqueado"
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                achievement.icon,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    achievement.title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (achievement.unlocked) comic.ink else comic.muted,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    achievement.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = comic.muted
+                                )
+                            }
+                            Text(
+                                if (achievement.unlocked) "✅" else "🔒",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
                     }
                 }
             }
@@ -312,6 +427,101 @@ private fun buildWeekStats(goals: List<Goal>): List<DayStat> {
     }
     return result
 }
+
+private fun countCompletionsSince(goals: List<Goal>, days: Int): Int {
+    val start = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        add(Calendar.DAY_OF_YEAR, -(days - 1))
+    }.timeInMillis
+    return goals.sumOf { goal -> goal.completionLog.count { it >= start } }
+}
+
+private fun countRecipesCookedSince(recipes: List<Recipe>, days: Int): Int {
+    val start = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        add(Calendar.DAY_OF_YEAR, -(days - 1))
+    }.timeInMillis
+    return recipes.count { recipe -> (recipe.lastCookedAt ?: 0L) >= start }
+}
+
+private fun buildAchievements(
+    goals: List<Goal>,
+    notes: List<Note>,
+    projects: List<AiProject>,
+    recipes: List<Recipe>,
+    maxStreak: Int,
+    totalCompletions: Int,
+    focusSessions: Int,
+    cookedTotal: Int,
+    doneProjects: Int
+): List<Achievement> = listOf(
+    Achievement(
+        icon = "🎯",
+        title = "Primer objetivo",
+        description = "Completa tu primer objetivo",
+        unlocked = totalCompletions >= 1 || goals.any { it.completed }
+    ),
+    Achievement(
+        icon = "🔥",
+        title = "Racha de 3",
+        description = "Alcanza una racha de 3 días o semanas seguidas",
+        unlocked = maxStreak >= 3
+    ),
+    Achievement(
+        icon = "🏆",
+        title = "Racha de 7",
+        description = "Alcanza una racha de 7 días o semanas seguidas",
+        unlocked = maxStreak >= 7
+    ),
+    Achievement(
+        icon = "💪",
+        title = "Constancia",
+        description = "Registra 10 objetivos completados",
+        unlocked = totalCompletions >= 10
+    ),
+    Achievement(
+        icon = "📝",
+        title = "Organizador",
+        description = "Crea al menos 5 notas",
+        unlocked = notes.size >= 5
+    ),
+    Achievement(
+        icon = "🍳",
+        title = "Cocinillas",
+        description = "Cocina una receta al menos una vez",
+        unlocked = cookedTotal >= 1
+    ),
+    Achievement(
+        icon = "👨‍🍳",
+        title = "Chef",
+        description = "Cocina recetas un total de 5 veces",
+        unlocked = cookedTotal >= 5
+    ),
+    Achievement(
+        icon = "📚",
+        title = "Recetario",
+        description = "Guarda al menos 3 recetas",
+        unlocked = recipes.size >= 3
+    ),
+    Achievement(
+        icon = "🤖",
+        title = "Proyecto terminado",
+        description = "Completa un proyecto IA",
+        unlocked = doneProjects >= 1
+    ),
+    Achievement(
+        icon = "⏳",
+        title = "Modo enfoque",
+        description = "Completa tu primera sesión de enfoque",
+        unlocked = focusSessions >= 1
+    )
+)
 
 private fun buildCategoryStats(goals: List<Goal>): List<CategoryStat> {
     return goals

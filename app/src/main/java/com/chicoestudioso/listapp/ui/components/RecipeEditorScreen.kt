@@ -1,5 +1,7 @@
 package com.chicoestudioso.listapp.ui.components
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -37,11 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.data.NoteAttachment
+import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import java.util.UUID
@@ -54,6 +60,7 @@ fun RecipeEditorScreen(
     onSave: (Recipe) -> Unit
 ) {
     val comic = LocalComicColors.current
+    val context = LocalContext.current
 
     var title by remember(recipe?.id) { mutableStateOf(recipe?.title ?: "") }
     var description by remember(recipe?.id) { mutableStateOf(recipe?.description ?: "") }
@@ -71,6 +78,26 @@ fun RecipeEditorScreen(
     var recommendations by remember(recipe?.id) { mutableStateOf(recipe?.recommendations ?: emptyList()) }
     var recommendationInput by remember(recipe?.id) { mutableStateOf("") }
     var showTitleError by remember(recipe?.id) { mutableStateOf(false) }
+    var coverImage by remember(recipe?.id) { mutableStateOf(recipe?.coverImage) }
+    var newCoverPath by remember(recipe?.id) { mutableStateOf<String?>(null) }
+
+    val coverLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            val imported = NoteFileStore.import(context, uri)
+            if (imported != null) {
+                newCoverPath?.let { NoteFileStore.delete(it) }
+                coverImage = imported
+                newCoverPath = imported.localPath
+            }
+        }
+    }
+
+    fun cancel() {
+        newCoverPath?.let { NoteFileStore.delete(it) }
+        onBack()
+    }
 
     fun save() {
         if (title.isBlank()) {
@@ -111,6 +138,8 @@ fun RecipeEditorScreen(
                 favorite = favorite,
                 cookCount = recipe?.cookCount ?: 0,
                 lastCookedAt = recipe?.lastCookedAt,
+                coverImage = coverImage,
+                stepPhotos = recipe?.stepPhotos ?: emptyList(),
                 createdAt = recipe?.createdAt ?: now,
                 updatedAt = now
             )
@@ -128,7 +157,7 @@ fun RecipeEditorScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { cancel() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver sin guardar")
                     }
                 },
@@ -217,6 +246,24 @@ fun RecipeEditorScreen(
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            Text("Foto de portada", style = MaterialTheme.typography.titleMedium, color = comic.ink)
+            if (coverImage != null) {
+                AttachmentRow(
+                    attachment = coverImage as NoteAttachment,
+                    onRemove = {
+                        newCoverPath?.let { NoteFileStore.delete(it) }
+                        newCoverPath = null
+                        coverImage = null
+                    }
+                )
+            }
+            OutlinedButton(
+                onClick = { coverLauncher.launch("image/*") },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (coverImage == null) "📷 Elegir foto de portada" else "📷 Cambiar foto de portada")
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {

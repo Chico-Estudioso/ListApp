@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.chicoestudioso.listapp.R
+import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.GoalRepository
 import com.chicoestudioso.listapp.notifications.GoalIntents
@@ -25,7 +26,6 @@ class GoalsWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private const val MAX_ROWS = 5
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
@@ -39,6 +39,17 @@ class GoalsWidgetProvider : AppWidgetProvider() {
 
         private fun buildRemoteViews(context: Context): RemoteViews {
             val goals = GoalRepository(context).loadGoals()
+            val categoryFilter = AppSettings.widgetCategory(context)
+            val tagFilter = AppSettings.widgetTag(context)
+            val pendingOnly = AppSettings.widgetPendingOnly(context)
+            val maxRows = AppSettings.widgetMaxRows(context)
+            val visibleGoals = goals.filter { goal ->
+                val matchesCategory = categoryFilter == null || goal.category.equals(categoryFilter, ignoreCase = true)
+                val matchesTag = tagFilter == null ||
+                    goal.tags.any { it.equals(tagFilter, ignoreCase = true) }
+                val matchesPending = !pendingOnly || !goal.completed
+                matchesCategory && matchesTag && matchesPending
+            }
             val ink = ContextCompat.getColor(context, R.color.notification_ink)
             val muted = ContextCompat.getColor(context, R.color.notification_muted)
 
@@ -46,7 +57,7 @@ class GoalsWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_title, GoalIntents.openApp(context))
             views.removeAllViews(R.id.widget_rows)
 
-            val ordered = goals.sortedWith(
+            val ordered = visibleGoals.sortedWith(
                 compareBy<Goal> { it.completed }
                     .thenBy { it.order }
                     .thenBy { it.dueDate ?: Long.MAX_VALUE }
@@ -56,7 +67,7 @@ class GoalsWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.widget_empty, View.GONE)
-                ordered.take(MAX_ROWS).forEach { goal ->
+                ordered.take(maxRows).forEach { goal ->
                     val row = RemoteViews(context.packageName, R.layout.widget_goal_row).apply {
                         setTextViewText(R.id.widget_goal_title, goal.title)
                         setTextViewText(R.id.widget_goal_meta, widgetMeta(goal))

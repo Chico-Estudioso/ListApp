@@ -11,17 +11,36 @@ y 5 paletas seleccionables.
 - Crear, editar y borrar objetivos con categorías, prioridades y fecha límite.
 - **Subtareas** (checklist) con progreso visible en cada tarjeta.
 - **Objetivos recurrentes** (diarios/semanales) con racha actual y mejor racha.
-- **Estadísticas**: resumen, últimos 7 días, progreso por categoría y rachas de hábitos.
-- **Widget de pantalla de inicio** con los objetivos y checkboxes.
+- **Estadísticas**: resumen, últimos 7 días, progreso por categoría, rachas de hábitos, resumen semanal/mensual, contador de sesiones de enfoque y **logros/insignias** desbloqueables.
+- **Widget de pantalla de inicio** con los objetivos y checkboxes, con filtros configurables
+  por categoría, etiqueta, solo pendientes y número de filas visibles (Ajustes → Widget).
 - **Notificación desplegable** (`RemoteViews`) con checkboxes por objetivo.
 - **Recordatorios individuales por objetivo** con acciones **Hecho** y **Posponer 10 min**.
 - **Recordatorio diario** configurable con hora a elegir (WorkManager).
 - **Búsqueda** por título, categoría, etiqueta o subtarea.
 - **Etiquetas** por objetivo.
 - **Orden manual arrastrando** (además de prioridad, fecha y título).
-- **Modo oscuro** y paletas cómic: Clásico, Neón, Pastel, Retro y Océano. El botón **🎨** de
-  la barra superior de cada pestaña principal abre un selector visual con muestras de color,
-  cambio de modo oscuro y vista previa en directo.
+- **Modo oscuro** y paletas cómic: Clásico, Neón, Pastel, Retro, Océano y **Personalizada**.
+  El botón **🎨** de la barra superior de cada pestaña principal abre un selector visual con
+  muestras de color, cambio de modo oscuro y vista previa en directo. La paleta personalizada
+  permite editar cada color (claro y oscuro) con selector HSV o código hexadecimal.
+- **Modo enfoque / Pomodoro**: desde el menú de Objetivos se elige un objetivo y una duración
+  (15/25/45/60 min); el temporizador sigue en segundo plano, avisa con notificación al terminar
+  y registra las sesiones y minutos en estadísticas.
+- **Búsqueda global**: icono de lupa en las barras superiores para buscar a la vez en objetivos,
+  notas, proyectos IA y recetas, con apertura directa del resultado.
+- **Enlaces pulsables**: cualquier URL (`https://...` o `www....`) escrita en notas, recetas o
+  proyectos IA se muestra subrayada y se abre directamente en el navegador al tocarla.
+- **Convertidor de texto a Markdown**: desde *Ajustes → Herramientas* (o el botón `MD` del editor
+  de notas) se convierte texto plano en Markdown ordenado con títulos, listas, etiquetas
+  `**Clave:** valor` y enlaces. Incluye el script `scripts/text_to_markdown.py` para usar la misma
+  conversión desde la terminal:
+  ```bash
+  python3 scripts/text_to_markdown.py texto.txt -o salida.md
+  cat texto.txt | python3 scripts/text_to_markdown.py
+  ```
+- **Modo compacto / minimalista**: opción en Ajustes que oculta el resumen de progreso y
+  descripciones secundarias para ver más elementos de un vistazo.
 - **Accesibilidad**: descripciones para TalkBack en notificaciones, widget y controles; acciones
   personalizadas para mover objetivos arriba/abajo sin arrastrar; botones de 48 dp; opciones
   **Texto grande** y **Alto contraste** en Ajustes.
@@ -46,9 +65,16 @@ y 5 paletas seleccionables.
   para pedir a una IA que devuelva la receta en el formato de la app y un botón **Pegar receta
   IA** que interpreta ese texto (Markdown del prompt o JSON equivalente), lo estructura y abre
   el editor para revisarlo y guardarlo. También permite crear/editar recetas a mano.
+- **Recetas: fotos y compra**: imagen de portada, fotos por paso con miniaturas, conversión de la
+  lista de la compra en **nota checklist** u **objetivo con subtareas**, tanto desde el detalle
+  como desde el menú semanal.
+- **Menú semanal**: planificador de lunes a domingo (icono 📅 en Recetas) que asigna recetas a
+  cada día, genera la lista de la compra semanal y permite copiarla, pasarla a nota u objetivo y
+  marcar recetas como cocinadas.
 - **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
-  plantillas IA y recetas (compatible con backups antiguos de solo objetivos; los archivos
-  adjuntos no se incrustan).
+  plantillas IA, recetas y menú semanal (compatible con backups antiguos de solo objetivos; los
+  archivos adjuntos no se incrustan). Además, **copia automática diaria** opcional en Ajustes
+  (conserva las 7 últimas en una carpeta interna y permite compartir la última copia).
 - **Actualizaciones integradas**: al abrir la app se comprueba automáticamente la última release
   estable publicada en GitHub y, si hay una versión nueva, aparece un aviso con las notas y el
   botón *Actualizar* (si se elige *Ahora no*, no se vuelve a avisar de esa misma versión). También
@@ -121,8 +147,8 @@ Verificación estática:
 4. Para publicar en GitHub Releases:
 
    ```bash
-   gh release create v0.11.0 app/build/outputs/apk/release/app-release.apk \
-     --title "ListApp 0.11.0" --notes "Notas de la versión."
+   gh release create v0.12.0 app/build/outputs/apk/release/app-release.apk \
+     --title "ListApp 0.12.0" --notes "Notas de la versión."
    ```
 
 La versión se define en `app/build.gradle.kts` con `versionCode` (entero que debe
@@ -139,20 +165,25 @@ ofrecerá a los usuarios.
   - `MainActivity.kt`: entrada Compose, permisos `POST_NOTIFICATIONS`/`RECORD_AUDIO`,
     estado de tema, texto grande y alto contraste.
   - `data/`: modelos y JSON de `Goal`, `Note`, `AiProject`, `AiStructureTemplate` y
-    `Recipe`/`RecipeSuggestion`; `BackupJson` (copia unificada); `NoteFileStore` (adjuntos
+    `Recipe`/`RecipeSuggestion`/`RecipeStepPhoto`, `MealPlan`; `BackupJson` (copia unificada); `NoteFileStore` (adjuntos
     internos y miniaturas), `NoteSecurity` (hash de contraseñas); `RecipeImport`/`RecipePrompt`
     (parser de recetas y prompt para IA); repositorios, ViewModels y `AppSettings`;
     `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
   - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
+  - `data/TextToMarkdown.kt`: conversor genérico de texto plano a Markdown (`TextToMarkdown.convert`).
+  - `ui/components/LinkifiedText.kt`: texto con detección de URLs y enlaces pulsables; `MarkdownConverterDialog.kt`: diálogo de conversión y copiado.
+  - `focus/`: `FocusManager`/`FocusWorker` (modo enfoque/Pomodoro persistente con WorkManager).
+  - `backup/`: `BackupManager`/`BackupScheduler`/`BackupWorker` (copias automáticas diarias).
   - `notifications/`: `NotificationHelper` (resumen con checkboxes + notificación
     individual), `GoalIntents`, `NotificationActionReceiver` (toggle, hecho, posponer),
     `GoalReminderScheduler`/`GoalReminderWorker` y `ReminderScheduler`/`ReminderWorker`
     (recordatorio diario).
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
   - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas), `NotesScreen`,
-    `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`, `StatsScreen`, `components/`
-    (tarjeta, editores, detalle de receta con páginas, subtareas, adjuntos, ajustes, selector
-    de colores) y `theme/` (paletas, modo oscuro y alto contraste).
+    `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`, `MealPlannerScreen`, `StatsScreen`,
+    `components/` (tarjeta, editores, detalle de receta con páginas y fotos, subtareas,
+    adjuntos, ajustes, selector de colores y búsqueda global, diálogo de enfoque) y `theme/`
+    (paletas, paleta personalizada, modo oscuro, modo compacto y alto contraste).
 - `app/src/main/res/layout/notification_*.xml` y `widget_*.xml`: layouts `RemoteViews`.
 - `app/src/main/res/xml/goals_widget_info.xml` y `file_paths.xml`: widget y `FileProvider`.
 
