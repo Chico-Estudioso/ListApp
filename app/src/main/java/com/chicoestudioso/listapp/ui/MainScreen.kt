@@ -83,6 +83,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chicoestudioso.listapp.data.AiProjectViewModel
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.data.AppSettings
+import com.chicoestudioso.listapp.data.BackupData
 import com.chicoestudioso.listapp.data.BackupJson
 import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.Goal
@@ -92,6 +93,7 @@ import com.chicoestudioso.listapp.data.Note
 import com.chicoestudioso.listapp.data.NoteCheckItem
 import com.chicoestudioso.listapp.data.NoteColor
 import com.chicoestudioso.listapp.data.NoteViewModel
+import com.chicoestudioso.listapp.data.PortfolioViewModel
 import com.chicoestudioso.listapp.data.RecipeViewModel
 import com.chicoestudioso.listapp.data.SubTask
 import com.chicoestudioso.listapp.notifications.NotificationHelper
@@ -148,10 +150,12 @@ fun MainScreen(
     aiProjectViewModel: AiProjectViewModel = viewModel(),
     aiTemplateViewModel: AiTemplateViewModel = viewModel(),
     recipeViewModel: RecipeViewModel = viewModel(),
-    guideViewModel: GuideViewModel = viewModel()
+    guideViewModel: GuideViewModel = viewModel(),
+    portfolioViewModel: PortfolioViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
+    val portfolioState by portfolioViewModel.state.collectAsState()
     val goals by viewModel.goals.collectAsState()
     val notes by noteViewModel.notes.collectAsState()
     val aiProjects by aiProjectViewModel.projects.collectAsState()
@@ -221,11 +225,29 @@ fun MainScreen(
         }
     }
 
+    LaunchedEffect(showSettings) {
+        if (showSettings) portfolioViewModel.syncSession()
+    }
+
     LaunchedEffect(Unit) {
         val info = runCatching { AppUpdater.checkForUpdate(context) }.getOrNull()
         if (info != null && AppSettings.dismissedUpdateTag(context) != info.tag) {
             autoUpdateInfo = info
         }
+    }
+
+    val applyBackup: (BackupData) -> Unit = { imported ->
+        viewModel.replaceAll(imported.goals)
+        noteViewModel.replaceAll(imported.notes)
+        aiProjectViewModel.replaceAll(imported.aiProjects)
+        imported.aiTemplates?.let { aiTemplateViewModel.replaceAll(it) }
+        imported.recipes?.let { recipeViewModel.replaceAll(it) }
+        imported.mealPlan?.let { recipeViewModel.replaceMealPlan(it) }
+        imported.guides?.let { guideViewModel.replaceAll(it) }
+    }
+
+    val currentBackupJson: () -> String = {
+        BackupJson.encode(goals, notes, aiProjects, aiTemplates, recipes, mealPlan, guides)
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -265,13 +287,7 @@ fun MainScreen(
             if (imported == null) {
                 Toast.makeText(context, "Archivo no válido", Toast.LENGTH_SHORT).show()
             } else {
-                viewModel.replaceAll(imported.goals)
-                noteViewModel.replaceAll(imported.notes)
-                aiProjectViewModel.replaceAll(imported.aiProjects)
-                imported.aiTemplates?.let { aiTemplateViewModel.replaceAll(it) }
-                imported.recipes?.let { recipeViewModel.replaceAll(it) }
-                imported.mealPlan?.let { recipeViewModel.replaceMealPlan(it) }
-                imported.guides?.let { guideViewModel.replaceAll(it) }
+                applyBackup(imported)
                 val templatesInfo = imported.aiTemplates?.let { "${it.size} plantillas" }
                     ?: "plantillas actuales conservadas"
                 val recipesInfo = imported.recipes?.let { "${it.size} recetas" }
@@ -612,6 +628,29 @@ fun MainScreen(
             onOpenForum = {
                 showSettings = false
                 showForum = true
+            },
+            portfolioState = portfolioState,
+            onUploadListApp = {
+                portfolioViewModel.uploadListApp(currentBackupJson())
+            },
+            onDownloadListApp = {
+                portfolioViewModel.downloadListApp { raw ->
+                    val downloaded = BackupJson.decode(raw)
+                    if (downloaded == null) {
+                        Toast.makeText(
+                            context,
+                            "La copia de la web no es un backup válido",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        applyBackup(downloaded)
+                        Toast.makeText(
+                            context,
+                            "Datos de ListApp actualizados desde la web",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             },
             onDismiss = { showSettings = false }
         )

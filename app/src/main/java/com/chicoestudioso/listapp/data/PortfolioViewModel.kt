@@ -16,7 +16,11 @@ data class PortfolioUiState(
     val threads: List<PortfolioThread> = emptyList(),
     val loading: Boolean = false,
     val signingIn: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val syncing: Boolean = false,
+    val syncMessage: String? = null,
+    val syncError: String? = null,
+    val lastSyncAt: Long? = null
 )
 
 /**
@@ -31,9 +35,16 @@ class PortfolioViewModel(application: Application) : AndroidViewModel(applicatio
 
     init {
         val stored = AppSettings.webSession(app)
+        val lastSync = AppSettings.listAppLastSyncAt(app)
         if (stored != null) {
-            _state.value = PortfolioUiState(session = stored, loading = true)
+            _state.value = PortfolioUiState(
+                session = stored,
+                loading = true,
+                lastSyncAt = lastSync
+            )
             viewModelScope.launch { loadAll(stored) }
+        } else {
+            _state.value = PortfolioUiState(lastSyncAt = lastSync)
         }
     }
 
@@ -90,7 +101,7 @@ class PortfolioViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun logout() {
         AppSettings.clearWebSession(app)
-        _state.value = PortfolioUiState()
+        _state.value = PortfolioUiState(lastSyncAt = AppSettings.listAppLastSyncAt(app))
     }
 
     fun dismissError() {
@@ -191,6 +202,92 @@ class PortfolioViewModel(application: Application) : AndroidViewModel(applicatio
         withValidSession { session ->
             val member = currentMember(session)
             PortfolioApi.addComment(session, member, slug, content)
+        }
+    }
+
+    /** Sube la copia actual de ListApp a `listapp/{uid}` de la cuenta del portfolio. */
+    fun uploadListApp(payload: String) {
+        if (_state.value.syncing) return
+        _state.update { it.copy(syncing = true, syncMessage = null, syncError = null) }
+        viewModelScope.launch {
+            try {
+                val stamp = withValidSession { session ->
+                    val member = currentMember(session)
+                    if (!member.isActive) {
+                        throw PortfolioException(
+                            "Tu cuenta del portfolio aún no está aprobada para sincronizar."
+                        )
+                    }
+                    PortfolioApi.uploadListAppBackup(session, payload, System.currentTimeMillis())
+                }
+                AppSettings.setListAppLastSyncAt(app, stamp)
+                _state.update {
+                    it.copy(
+                        syncing = false,
+                        syncMessage = "Copia de ListApp subida a la web.",
+                        lastSyncAt = stamp
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        syncing = false,
+                        syncError = e.message ?: "No se pudo subir la copia a la web."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Descarga la copia de ListApp de la web. Si existe, entrega el JSON a [onPayload] para
+     * reemplazar los datos locales (en el hilo principal de la app).
+     */
+    fun downloadListApp(onPayload: (String) -> Unit) {
+        if (_state.value.syncing) return
+        _state.update { it.copy(syncing = true, syncMessage = null, syncError = null) }
+        viewModelScope.launch {
+            try {
+                val payload = withValidSession { session ->
+                    val member = currentMember(session)
+                    if (!member.isActive) {
+                        throw PortfolioException(
+                            "Tu cuenta del portfolio aún no está aprobada para sincronizar."
+                        )
+                    }
+                    PortfolioApi.downloadListAppBackup(session)
+                }
+                if (payload.isNullOrBlank()) {
+                    _state.update {
+                        it.copy(
+                            syncing = false,
+                            syncMessage = "No hay copia de ListApp en la web. Sube la tuya primero."
+                        )
+                    }
+                    return@launch
+                }
+                onPayload(payload)
+                val stamp = System.currentTimeMillis()
+                AppSettings.setListAppLastSyncAt(app, stamp)
+                _state.update {
+                    it.copy(
+                        syncing = false,
+                        syncMessage = "Datos de ListApp descargados de la web.",
+                        lastSyncAt = stamp
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        syncing = false,
+                        syncError = e.message ?: "No se pudo descargar la copia de la web."
+                    )
+                }
+            }
         }
     }
 }

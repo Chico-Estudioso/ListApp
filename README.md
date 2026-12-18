@@ -91,6 +91,12 @@ y 5 paletas seleccionables.
 - **Menú semanal**: planificador de lunes a domingo (icono 📅 en Recetas) que asigna recetas a
   cada día, genera la lista de la compra semanal y permite copiarla, pasarla a nota u objetivo y
   marcar recetas como cocinadas.
+- **ListApp web y sincronización**: la cuenta del portfolio (la misma del foro) permite entrar
+  en el apartado **ListApp** de `/secreto/listapp` en la web, con objetivos, notas, recetas,
+  menú semanal, proyectos y plantillas IA, guías y copias JSON. Desde *Ajustes → Cuenta web y
+  foro ListApp* se sube la copia actual a `listapp/{uid}` o se descarga la de la web; los
+  adjuntos (fotos, audios y archivos) se quedan solo en el móvil. Las cuentas admin se
+  reconocen siempre como aprobadas al iniciar sesión.
 - **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
   plantillas IA, recetas, menú semanal y guías (compatible con backups antiguos de solo
   objetivos; los archivos adjuntos no se incrustan). Además, **copia automática diaria**

@@ -40,7 +40,16 @@
 - Añadida la guía semilla `05-brief-juego-navegador-plantilla.md`: mega-plantilla de brief para generar un juego de navegador con IA, marcada explícitamente como plantilla que el usuario debe modificar SI O SI antes de usarla.
 - `GuideRepository` versiona las semillas (`SEED_VERSION = 5`) para añadir la guía nueva una sola vez en instalaciones existentes sin duplicar ni resucitar guías borradas.
 - **Release 0.13.0**: `versionCode 13`, `versionName 0.13.0`, APK release firmado con el keystore de siempre y tag `v0.13.0` publicado como release estable con `app-release.apk` adjunto.
+- Corregido el falso «pendiente de aprobación» al iniciar sesión con una cuenta admin: `PortfolioApi.fetchMember` lee el claim `role` del ID token y, si es `admin`, la cuenta se trata como activa aunque `members/{uid}` no exista o esté pendiente; `ForumScreen` muestra «Administrador».
+- Nuevo apartado **ListApp web** en `/secreto/listapp` del portfolio (Objetivos, Notas, Recetas, Menú semanal, Proyectos IA y plantillas, Guías y copia/sincronización) con la misma estética del rincón secreto, accesible desde la navegación y ligado a la cuenta del portfolio.
+- Sincronización Android ↔ web de ListApp:
+  - Colección Firestore `listapp/{uid}` con `payload` (backup JSON unificado v7), `updatedAt` y `updatedBy`; reglas restrictivas por dueño y lectura para admin.
+  - `PortfolioApi` añade `downloadListAppBackup` y `uploadListAppBackup` (límite 800 KB en UTF-8); `PortfolioViewModel` gestiona subida/descarga con estado, error y última sincronización (`AppSettings.listAppLastSyncAt`).
+  - *Ajustes → Cuenta web y foro ListApp → Sincronización con ListApp web*: botones **Subir a la web** y **Descargar de la web**. Descargar reemplaza los datos locales (objetivos, notas, proyectos, plantillas, recetas, menú y guías); los adjuntos siguen siendo solo locales.
+  - Corregido `BackupManager.createBackup` para incluir también las guías en la copia automática diaria.
+- **Release 0.14.0**: `versionCode 14`, `versionName 0.14.0`, APK release firmado y release estable con `app-release.apk` adjunto.
 
 ### Pendiente
 - Probar el login y el foro reales en producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
-- Comprobar desde la app instalada que el aviso de actualización detecta la 0.13.0.
+- Comprobar en dos dispositivos (navegador + app) que subir desde la app y descargar en la web (y al revés) deja los datos iguales; los adjuntos no viajan en la copia.
+- Comprobar desde la app instalada que el aviso de actualización detecta la 0.14.0.

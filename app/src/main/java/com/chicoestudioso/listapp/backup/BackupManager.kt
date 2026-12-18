@@ -8,6 +8,7 @@ import com.chicoestudioso.listapp.data.AiTemplateRepository
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.BackupJson
 import com.chicoestudioso.listapp.data.GoalRepository
+import com.chicoestudioso.listapp.data.GuideRepository
 import com.chicoestudioso.listapp.data.MealPlanRepository
 import com.chicoestudioso.listapp.data.NoteRepository
 import com.chicoestudioso.listapp.data.RecipeRepository
@@ -38,7 +39,8 @@ object BackupManager {
                 aiProjects = AiProjectRepository(app).loadProjects(),
                 aiTemplates = AiTemplateRepository(app).loadTemplates(),
                 recipes = RecipeRepository(app).loadRecipes(),
-                mealPlan = MealPlanRepository(app).load()
+                mealPlan = MealPlanRepository(app).load(),
+                guides = GuideRepository(app).loadGuides()
             )
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
             val file = File(backupsDir(app), "listapp-backup-$stamp.json")

@@ -34,6 +34,7 @@ object AppSettings {
     private const val KEY_WEB_USER_ID = "web_user_id"
     private const val KEY_WEB_EMAIL = "web_email"
     private const val KEY_WEB_EXPIRES_AT = "web_expires_at"
+    private const val KEY_LISTAPP_LAST_SYNC_AT = "listapp_last_sync_at"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -251,5 +252,13 @@ object AppSettings {
             .remove(KEY_WEB_EMAIL)
             .remove(KEY_WEB_EXPIRES_AT)
             .apply()
+    }
+
+    /** Última vez que se sincronizó la copia de ListApp con la web. */
+    fun listAppLastSyncAt(context: Context): Long? =
+        prefs(context).getLong(KEY_LISTAPP_LAST_SYNC_AT, 0L).takeIf { it > 0L }
+
+    fun setListAppLastSyncAt(context: Context, time: Long) {
+        prefs(context).edit().putLong(KEY_LISTAPP_LAST_SYNC_AT, time).apply()
     }
 }
