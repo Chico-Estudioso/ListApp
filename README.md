@@ -168,8 +168,8 @@ Verificación estática:
 4. Para publicar en GitHub Releases:
 
    ```bash
-   gh release create v0.12.0 app/build/outputs/apk/release/app-release.apk \
-     --title "ListApp 0.12.0" --notes "Notas de la versión."
+   gh release create v0.13.0 app/build/outputs/apk/release/app-release.apk \
+     --title "ListApp 0.13.0" --notes "Notas de la versión."
    ```
 
 La versión se define en `app/build.gradle.kts` con `versionCode` (entero que debe

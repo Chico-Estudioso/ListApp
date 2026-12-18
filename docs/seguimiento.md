@@ -36,8 +36,11 @@
   - Probada la sintaxis REST contra el emulador de Auth/Firestore con un script temporal (runQuery, alta de hilo `pending`, aprobación simulada, comentario y listado); no se ha probado el login real contra producción por no tener credenciales de usuario de prueba.
 - Verificado con `assembleDebug` y `lintDebug`: build correcto y 0 errores de lint.
 - Documentada la integración en el portfolio: `docs/LISTAPP.md`, categoría `listapp` en `scripts/seed-blog.ts`, `docs/ROADMAP.md` (fase 6e) y `docs/FIREBASE_SETUP.md`.
+- Fusionados los PR #12 (ListApp) y #23 (Portfolio-MauroSH); el portfolio tiene el README de presentación para pinear y el deploy automático a Hosting.
+- Añadida la guía semilla `05-brief-juego-navegador-plantilla.md`: mega-plantilla de brief para generar un juego de navegador con IA, marcada explícitamente como plantilla que el usuario debe modificar SI O SI antes de usarla.
+- `GuideRepository` versiona las semillas (`SEED_VERSION = 5`) para añadir la guía nueva una sola vez en instalaciones existentes sin duplicar ni resucitar guías borradas.
+- **Release 0.13.0**: `versionCode 13`, `versionName 0.13.0`, APK release firmado con el keystore de siempre y tag `v0.13.0` publicado como release estable con `app-release.apk` adjunto.
 
 ### Pendiente
-- Completar y revisar el PR #12 contra `main` (sin crear release todavía).
-- Probar el flujo real contra producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
-- No se ha incrementado versión ni publicado release: la versión sigue en `versionCode 12` / `versionName 0.12.0`.
+- Probar el login y el foro reales en producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
+- Comprobar desde la app instalada que el aviso de actualización detecta la 0.13.0.
