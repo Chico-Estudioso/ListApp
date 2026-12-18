@@ -116,6 +116,16 @@ fun GoalEditorDialog(
                     } else {
                         null
                     },
+                    trailingIcon = {
+                        DictationButton(
+                            currentText = title,
+                            onTextChange = {
+                                title = it
+                                showTitleError = false
+                            },
+                            fieldDescription = "el título del objetivo"
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -217,6 +227,13 @@ fun GoalEditorDialog(
                         value = subtaskInput,
                         onValueChange = { subtaskInput = it },
                         label = { Text("Añadir subtarea") },
+                        trailingIcon = {
+                            DictationButton(
+                                currentText = subtaskInput,
+                                onTextChange = { subtaskInput = it },
+                                fieldDescription = "la nueva subtarea"
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )

@@ -44,9 +44,20 @@ y 4 paletas seleccionables.
   para pedir a una IA que devuelva la receta en el formato de la app y un botón **Pegar receta
   IA** que interpreta ese texto (Markdown del prompt o JSON equivalente), lo estructura y abre
   el editor para revisarlo y guardarlo. También permite crear/editar recetas a mano.
+- **Guías** (pestaña *Guías*): nueva categoría preparada para guardar guías y apuntes
+  organizados por temas, con búsqueda, filtro por tema y vista de detalle. De momento la
+  categoría está vacía y lista para recibir el contenido y las temáticas que se definan;
+  el modelo incluye `sourceUrl` para enlazar o sincronizar guías con el sitio web del usuario.
+- **Dictado por voz mejorado** en todos los campos de texto editables (objetivos, subtareas,
+  notas, proyectos IA, plantillas, recetas y sugerencias): el micrófono está dentro del propio
+  campo, transcribe en directo mientras hablas e inserta el texto al terminar. Usa el
+  reconocedor del sistema con pistas de vocabulario (nombres propios y extranjerismos como
+  *One Piece*), detección/cambio automático español-inglés en Android 14+ y un vocabulario
+  personalizado configurable en *Ajustes → Dictado por voz*; corrige variantes frecuentes
+  como «one pis» → «One Piece».
 - **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
-  plantillas IA y recetas (compatible con backups antiguos de solo objetivos; los archivos
-  adjuntos no se incrustan).
+  plantillas IA, recetas y guías (compatible con backups antiguos de solo objetivos; los
+  archivos adjuntos no se incrustan).
 - **Actualizaciones integradas** (*Ajustes → Actualizaciones → Buscar actualización*): consulta
   la última release estable publicada en GitHub, compara la versión, descarga el APK adjunto con
   barra de progreso y abre el instalador del sistema. La actualización se instala encima de la
@@ -134,21 +145,23 @@ ofrecerá a los usuarios.
 - `app/src/main/java/com/chicoestudioso/listapp/`
   - `MainActivity.kt`: entrada Compose, permisos `POST_NOTIFICATIONS`/`RECORD_AUDIO`,
     estado de tema, texto grande y alto contraste.
-  - `data/`: modelos y JSON de `Goal`, `Note`, `AiProject`, `AiStructureTemplate` y
-    `Recipe`/`RecipeSuggestion`; `BackupJson` (copia unificada); `NoteFileStore` (adjuntos
-    internos y miniaturas), `NoteSecurity` (hash de contraseñas); `RecipeImport`/`RecipePrompt`
-    (parser de recetas y prompt para IA); repositorios, ViewModels y `AppSettings`;
-    `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
+  - `data/`: modelos y JSON de `Goal`, `Note`, `AiProject`, `AiStructureTemplate`,
+    `Recipe`/`RecipeSuggestion` y `Guide`; `BackupJson` (copia unificada); `NoteFileStore`
+    (adjuntos internos y miniaturas), `NoteSecurity` (hash de contraseñas);
+    `RecipeImport`/`RecipePrompt` (parser de recetas y prompt para IA);
+    `DictationVocabulary` (vocabulario y correcciones de dictado); repositorios, ViewModels
+    y `AppSettings`; `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
   - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
   - `notifications/`: `NotificationHelper` (resumen con checkboxes + notificación
     individual), `GoalIntents`, `NotificationActionReceiver` (toggle, hecho, posponer),
     `GoalReminderScheduler`/`GoalReminderWorker` y `ReminderScheduler`/`ReminderWorker`
     (recordatorio diario).
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
-  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas), `NotesScreen`,
-    `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`, `StatsScreen`, `components/`
-    (tarjeta, editores, detalle de receta con páginas, subtareas, adjuntos, ajustes) y
-    `theme/` (paletas, modo oscuro y alto contraste).
+  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas/Guías),
+    `NotesScreen`, `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`, `GuidesScreen`,
+    `StatsScreen`, `components/` (tarjeta, editores, detalle de receta con páginas,
+    subtareas, adjuntos, `DictationButton` reutilizable, ajustes) y `theme/` (paletas,
+    modo oscuro y alto contraste).
 - `app/src/main/res/layout/notification_*.xml` y `widget_*.xml`: layouts `RemoteViews`.
 - `app/src/main/res/xml/goals_widget_info.xml` y `file_paths.xml`: widget y `FileProvider`.
 
@@ -161,11 +174,14 @@ ofrecerá a los usuarios.
   viajan dentro del JSON de copia de seguridad.
 - La contraseña de una nota se guarda como hash salado y bloquea la visualización en la app;
   no cifra el contenido en disco.
-- **Voz y transcripción**: *Dictar y transcribir* usa `RecognizerIntent` del sistema (puede
-  requerir conexión o servicio de voz del dispositivo según el fabricante). *Grabar audio*
-  guarda un `.m4a` reproducible; su transcripción se puede pegar/editar manualmente. La
-  transcripción automática offline de un archivo de audio no se incluye para no añadir un
-  motor de reconocimiento pesado; se usa el servicio del sistema.
+- **Voz y transcripción**: los botones de micrófono (`DictationButton`) usan
+  `SpeechRecognizer` del sistema con resultados parciales en directo, pistas de vocabulario
+  y detección de idioma (español/inglés) en Android 14+. En Android 11+ el manifest declara
+  `<queries>` para `android.speech.RecognitionService`. Puede requerir conexión o servicio de
+  voz del dispositivo según el fabricante. *Grabar audio* guarda un `.m4a` reproducible; su
+  transcripción se puede pegar/editar manualmente. La transcripción automática offline de un
+  archivo de audio no se incluye para no añadir un motor de reconocimiento pesado; se usa el
+  servicio del sistema.
 - Markdown de Proyectos IA: botón de vista previa, copiar al portapapeles o guardar como `.md`.
   Las plantillas de estructura vinculadas al proyecto se incluyen al final del Markdown.
 - Las plantillas de estructura se pueden copiar al portapapeles para pegarlas directamente en

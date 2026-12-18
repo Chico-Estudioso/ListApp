@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.AiStructureTemplate
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
+import com.chicoestudioso.listapp.ui.components.DictationButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import java.util.UUID
 
@@ -352,6 +353,16 @@ private fun AiTemplateEditorScreen(
                 },
                 label = { Text("Título de la plantilla") },
                 isError = showError && title.isBlank(),
+                trailingIcon = {
+                    DictationButton(
+                        currentText = title,
+                        onTextChange = {
+                            title = it
+                            showError = false
+                        },
+                        fieldDescription = "el título de la plantilla"
+                    )
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -375,6 +386,16 @@ private fun AiTemplateEditorScreen(
                     showError = false
                 },
                 label = { Text("Prompt o método de estructura") },
+                trailingIcon = {
+                    DictationButton(
+                        currentText = content,
+                        onTextChange = {
+                            content = it
+                            showError = false
+                        },
+                        fieldDescription = "el contenido de la plantilla"
+                    )
+                },
                 minLines = 14,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
@@ -83,6 +84,7 @@ import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.data.BackupJson
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.GoalViewModel
+import com.chicoestudioso.listapp.data.GuideViewModel
 import com.chicoestudioso.listapp.data.NoteViewModel
 import com.chicoestudioso.listapp.data.RecipeViewModel
 import com.chicoestudioso.listapp.notifications.NotificationHelper
@@ -110,7 +112,8 @@ enum class MainTab(val label: String) {
     GOALS("Objetivos"),
     NOTES("Notas"),
     AI("Proyectos IA"),
-    RECIPES("Recetas")
+    RECIPES("Recetas"),
+    GUIDES("Guías")
 }
 
 @Composable
@@ -125,7 +128,8 @@ fun MainScreen(
     noteViewModel: NoteViewModel = viewModel(),
     aiProjectViewModel: AiProjectViewModel = viewModel(),
     aiTemplateViewModel: AiTemplateViewModel = viewModel(),
-    recipeViewModel: RecipeViewModel = viewModel()
+    recipeViewModel: RecipeViewModel = viewModel(),
+    guideViewModel: GuideViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
@@ -134,6 +138,7 @@ fun MainScreen(
     val aiProjects by aiProjectViewModel.projects.collectAsState()
     val aiTemplates by aiTemplateViewModel.templates.collectAsState()
     val recipes by recipeViewModel.recipes.collectAsState()
+    val guides by guideViewModel.guides.collectAsState()
 
     var tab by rememberSaveable { mutableStateOf(MainTab.GOALS) }
     var filter by rememberSaveable { mutableStateOf(GoalFilter.ALL) }
@@ -155,7 +160,7 @@ fun MainScreen(
             val result = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { output ->
                     output.write(
-                        BackupJson.encode(goals, notes, aiProjects, aiTemplates, recipes)
+                        BackupJson.encode(goals, notes, aiProjects, aiTemplates, recipes, guides)
                             .toByteArray(Charsets.UTF_8)
                     )
                 } ?: error("Sin salida")
@@ -163,7 +168,7 @@ fun MainScreen(
             Toast.makeText(
                 context,
                 if (result.isSuccess) {
-                    "Copia exportada (objetivos, notas, proyectos, plantillas IA y recetas)"
+                    "Copia exportada (objetivos, notas, proyectos, plantillas IA, recetas y guías)"
                 } else {
                     "No se pudo exportar"
                 },
@@ -190,13 +195,16 @@ fun MainScreen(
                 aiProjectViewModel.replaceAll(imported.aiProjects)
                 imported.aiTemplates?.let { aiTemplateViewModel.replaceAll(it) }
                 imported.recipes?.let { recipeViewModel.replaceAll(it) }
+                imported.guides?.let { guideViewModel.replaceAll(it) }
                 val templatesInfo = imported.aiTemplates?.let { "${it.size} plantillas" }
                     ?: "plantillas actuales conservadas"
                 val recipesInfo = imported.recipes?.let { "${it.size} recetas" }
                     ?: "recetas actuales conservadas"
+                val guidesInfo = imported.guides?.let { "${it.size} guías" }
+                    ?: "guías actuales conservadas"
                 Toast.makeText(
                     context,
-                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas, ${imported.aiProjects.size} proyectos IA, $templatesInfo y $recipesInfo",
+                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas, ${imported.aiProjects.size} proyectos IA, $templatesInfo, $recipesInfo y $guidesInfo",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -274,6 +282,13 @@ fun MainScreen(
                     onClick = { tab = MainTab.RECIPES },
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
                     label = { Text(MainTab.RECIPES.label) },
+                    colors = itemColors
+                )
+                NavigationBarItem(
+                    selected = tab == MainTab.GUIDES,
+                    onClick = { tab = MainTab.GUIDES },
+                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                    label = { Text(MainTab.GUIDES.label) },
                     colors = itemColors
                 )
             }
@@ -364,6 +379,13 @@ fun MainScreen(
                 MainTab.RECIPES -> {
                     RecipesScreen(
                         viewModel = recipeViewModel,
+                        onSettings = { showSettings = true }
+                    )
+                }
+
+                MainTab.GUIDES -> {
+                    GuidesScreen(
+                        viewModel = guideViewModel,
                         onSettings = { showSettings = true }
                     )
                 }

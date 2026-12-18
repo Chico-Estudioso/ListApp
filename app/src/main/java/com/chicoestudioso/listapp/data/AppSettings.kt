@@ -13,6 +13,8 @@ object AppSettings {
     private const val KEY_PALETTE = "palette"
     private const val KEY_LARGE_TEXT = "large_text"
     private const val KEY_HIGH_CONTRAST = "high_contrast"
+    private const val KEY_DICTATION_VOCABULARY = "dictation_vocabulary"
+    private const val KEY_DICTATION_LANGUAGE = "dictation_language"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -59,5 +61,33 @@ object AppSettings {
             .putBoolean(KEY_LARGE_TEXT, largeText)
             .putBoolean(KEY_HIGH_CONTRAST, highContrast)
             .apply()
+    }
+
+    fun dictationVocabulary(context: Context): List<String> {
+        val raw = prefs(context).getString(KEY_DICTATION_VOCABULARY, "") ?: ""
+        return raw.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+            .toList()
+    }
+
+    fun setDictationVocabulary(context: Context, words: List<String>) {
+        val clean = words
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+            .joinToString("\n")
+        prefs(context).edit().putString(KEY_DICTATION_VOCABULARY, clean).apply()
+    }
+
+    fun dictationLanguage(context: Context): DictationLanguage {
+        val name = prefs(context).getString(KEY_DICTATION_LANGUAGE, DictationLanguage.AUTO.name)
+            ?: DictationLanguage.AUTO.name
+        return runCatching { DictationLanguage.valueOf(name) }.getOrDefault(DictationLanguage.AUTO)
+    }
+
+    fun setDictationLanguage(context: Context, language: DictationLanguage) {
+        prefs(context).edit().putString(KEY_DICTATION_LANGUAGE, language.name).apply()
     }
 }

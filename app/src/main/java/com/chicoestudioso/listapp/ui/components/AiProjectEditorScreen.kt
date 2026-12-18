@@ -1,13 +1,10 @@
 package com.chicoestudioso.listapp.ui.components
 
 import android.Manifest
-import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -135,6 +132,7 @@ fun AiProjectEditorScreen(
     var pendingExportMarkdown by remember { mutableStateOf("") }
     var editingTranscript by remember { mutableStateOf<AiTranscript?>(null) }
     var transcriptEditText by remember { mutableStateOf("") }
+    var transcriptInput by remember(project?.id) { mutableStateOf("") }
 
     var isRecording by remember { mutableStateOf(false) }
     var recordingSeconds by remember { mutableIntStateOf(0) }
@@ -279,21 +277,6 @@ fun AiProjectEditorScreen(
         }
     }
 
-    val speechLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val text = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-                ?.trim()
-            if (!text.isNullOrBlank()) {
-                transcripts = transcripts + AiTranscript(text = text)
-                Toast.makeText(context, "Transcripción añadida", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
     val recordPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -321,21 +304,6 @@ fun AiProjectEditorScreen(
             Toast.makeText(
                 context,
                 if (ok) "Markdown exportado" else "No se pudo exportar",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
-
-    fun startDictation() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Habla para transcribir tu proyecto IA")
-        }
-        runCatching { speechLauncher.launch(intent) }.onFailure {
-            Toast.makeText(
-                context,
-                "No hay servicio de reconocimiento de voz disponible",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -435,6 +403,16 @@ fun AiProjectEditorScreen(
                 } else {
                     null
                 },
+                trailingIcon = {
+                    DictationButton(
+                        currentText = title,
+                        onTextChange = {
+                            title = it
+                            showTitleError = false
+                        },
+                        fieldDescription = "el nombre del proyecto"
+                    )
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -443,6 +421,13 @@ fun AiProjectEditorScreen(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text("Descripción / objetivo del proyecto") },
+                trailingIcon = {
+                    DictationButton(
+                        currentText = description,
+                        onTextChange = { description = it },
+                        fieldDescription = "la descripción del proyecto"
+                    )
+                },
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -466,6 +451,13 @@ fun AiProjectEditorScreen(
                 onValueChange = { prompt = it },
                 label = { Text("Instrucciones para IA code / prompt") },
                 placeholder = { Text("Contexto, stack, requisitos, cosas a tener en cuenta...") },
+                trailingIcon = {
+                    DictationButton(
+                        currentText = prompt,
+                        onTextChange = { prompt = it },
+                        fieldDescription = "las instrucciones para la IA"
+                    )
+                },
                 minLines = 4,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -529,6 +521,13 @@ fun AiProjectEditorScreen(
                     value = tagInput,
                     onValueChange = { tagInput = it },
                     label = { Text("Añadir etiqueta") },
+                    trailingIcon = {
+                        DictationButton(
+                            currentText = tagInput,
+                            onTextChange = { tagInput = it },
+                            fieldDescription = "la nueva etiqueta"
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -562,6 +561,13 @@ fun AiProjectEditorScreen(
                     value = stepInput,
                     onValueChange = { stepInput = it },
                     label = { Text("Añadir paso") },
+                    trailingIcon = {
+                        DictationButton(
+                            currentText = stepInput,
+                            onTextChange = { stepInput = it },
+                            fieldDescription = "el nuevo paso"
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -629,6 +635,13 @@ fun AiProjectEditorScreen(
                     value = ideaInput,
                     onValueChange = { ideaInput = it },
                     label = { Text("Añadir idea") },
+                    trailingIcon = {
+                        DictationButton(
+                            currentText = ideaInput,
+                            onTextChange = { ideaInput = it },
+                            fieldDescription = "la nueva idea"
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -704,15 +717,33 @@ fun AiProjectEditorScreen(
 
             Text("Voz y transcripción", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Dictar usa el reconocimiento de voz del sistema para pasar tu voz a texto. Grabar audio guarda una nota de voz reproducible; úsalo si quieres conservar el audio.",
+                "Pulsa el micrófono de cualquier campo para dictar directamente sobre él. Aquí puedes añadir una transcripción suelta o grabar una nota de audio reproducible.",
                 style = MaterialTheme.typography.bodySmall,
                 color = comic.muted
             )
-            Button(
-                onClick = { startDictation() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("🎙️ Dictar y transcribir a texto")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = transcriptInput,
+                    onValueChange = { transcriptInput = it },
+                    label = { Text("Texto dictado o pegado") },
+                    trailingIcon = {
+                        DictationButton(
+                            currentText = transcriptInput,
+                            onTextChange = { transcriptInput = it },
+                            fieldDescription = "la nueva transcripción"
+                        )
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(6.dp))
+                Button(onClick = {
+                    val text = transcriptInput.trim()
+                    if (text.isNotEmpty()) {
+                        transcripts = transcripts + AiTranscript(text = text)
+                        transcriptInput = ""
+                        Toast.makeText(context, "Transcripción añadida", Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("Añadir") }
             }
             OutlinedButton(
                 onClick = {
@@ -857,6 +888,13 @@ fun AiProjectEditorScreen(
                     value = transcriptEditText,
                     onValueChange = { transcriptEditText = it },
                     label = { Text("Texto transcrito") },
+                    trailingIcon = {
+                        DictationButton(
+                            currentText = transcriptEditText,
+                            onTextChange = { transcriptEditText = it },
+                            fieldDescription = "el texto transcrito"
+                        )
+                    },
                     minLines = 4,
                     modifier = Modifier.fillMaxWidth()
                 )

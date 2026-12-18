@@ -518,6 +518,13 @@ private fun RecipeNotesPage(
             onValueChange = onSuggestionInputChange,
             label = { Text("Nueva sugerencia") },
             placeholder = { Text("Ej.: La próxima vez añadir menos sal") },
+            trailingIcon = {
+                DictationButton(
+                    currentText = suggestionInput,
+                    onTextChange = onSuggestionInputChange,
+                    fieldDescription = "la nueva sugerencia"
+                )
+            },
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(6.dp))

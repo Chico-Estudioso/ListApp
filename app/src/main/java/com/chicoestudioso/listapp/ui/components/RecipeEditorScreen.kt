@@ -172,6 +172,16 @@ fun RecipeEditorScreen(
                 } else {
                     null
                 },
+                trailingIcon = {
+                    DictationButton(
+                        currentText = title,
+                        onTextChange = {
+                            title = it
+                            showTitleError = false
+                        },
+                        fieldDescription = "el título de la receta"
+                    )
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -180,6 +190,13 @@ fun RecipeEditorScreen(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text("Descripción breve") },
+                trailingIcon = {
+                    DictationButton(
+                        currentText = description,
+                        onTextChange = { description = it },
+                        fieldDescription = "la descripción de la receta"
+                    )
+                },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -239,6 +256,13 @@ fun RecipeEditorScreen(
                     value = tagInput,
                     onValueChange = { tagInput = it },
                     label = { Text("Añadir etiqueta") },
+                    trailingIcon = {
+                        DictationButton(
+                            currentText = tagInput,
+                            onTextChange = { tagInput = it },
+                            fieldDescription = "la nueva etiqueta"
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -341,6 +365,13 @@ private fun EditableListSection(
             onValueChange = onInputChange,
             label = { Text(inputLabel) },
             placeholder = { Text(placeholder) },
+            trailingIcon = {
+                DictationButton(
+                    currentText = input,
+                    onTextChange = onInputChange,
+                    fieldDescription = inputLabel.lowercase()
+                )
+            },
             singleLine = true,
             modifier = Modifier.weight(1f)
         )
