@@ -40,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,8 @@ import com.chicoestudioso.listapp.data.AiProjectStatus
 import com.chicoestudioso.listapp.data.AiProjectViewModel
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.ui.components.AiProjectEditorScreen
+import com.chicoestudioso.listapp.ui.components.LinkifiedText
+import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import java.text.SimpleDateFormat
@@ -81,7 +84,11 @@ enum class AiProjectFilter(val label: String, val status: AiProjectStatus?) {
 fun AiProjectsScreen(
     viewModel: AiProjectViewModel,
     templateViewModel: AiTemplateViewModel,
-    onSettings: () -> Unit
+    onThemePicker: () -> Unit,
+    onSettings: () -> Unit,
+    onGlobalSearch: () -> Unit = {},
+    openProjectId: String? = null,
+    onOpenProjectHandled: () -> Unit = {}
 ) {
     val comic = LocalComicColors.current
     val context = LocalContext.current
@@ -93,6 +100,18 @@ fun AiProjectsScreen(
     var editorProject by remember { mutableStateOf<AiProject?>(null) }
     var editorVisible by remember { mutableStateOf(false) }
     var showTemplates by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openProjectId, projects) {
+        if (openProjectId != null) {
+            val target = projects.firstOrNull { it.id == openProjectId }
+            onOpenProjectHandled()
+            if (target != null) {
+                showTemplates = false
+                editorProject = target
+                editorVisible = true
+            }
+        }
+    }
 
     if (showTemplates) {
         AiTemplatesScreen(
@@ -153,6 +172,9 @@ fun AiProjectsScreen(
                     actionIconContentColor = comic.ink
                 ),
                 actions = {
+                    IconButton(onClick = onGlobalSearch) {
+                        Icon(Icons.Default.Search, contentDescription = "Búsqueda global")
+                    }
                     TextButton(
                         onClick = { showTemplates = true },
                         modifier = Modifier.semantics {
@@ -161,6 +183,7 @@ fun AiProjectsScreen(
                     ) {
                         Text("Plantillas", color = comic.ink)
                     }
+                    ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Ajustes")
                     }
@@ -304,7 +327,7 @@ private fun AiProjectCard(project: AiProject, onClick: () -> Unit) {
             }
 
             Spacer(Modifier.height(6.dp))
-            Text(
+            LinkifiedText(
                 text = project.description.ifBlank { "Sin descripción" }.replace('\n', ' ').take(180),
                 style = MaterialTheme.typography.bodyMedium,
                 color = comic.ink.copy(alpha = 0.8f),

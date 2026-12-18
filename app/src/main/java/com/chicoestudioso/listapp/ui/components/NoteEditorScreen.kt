@@ -71,6 +71,7 @@ import com.chicoestudioso.listapp.data.NoteCheckItem
 import com.chicoestudioso.listapp.data.NoteColor
 import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.NoteSecurity
+import com.chicoestudioso.listapp.data.TextToMarkdown
 import com.chicoestudioso.listapp.ui.noteColorContainer
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import kotlinx.coroutines.Dispatchers
@@ -204,6 +205,20 @@ fun NoteEditorScreen(
                     actionIconContentColor = comic.ink
                 ),
                 actions = {
+                    if (!isChecklist) {
+                        TextButton(
+                            onClick = {
+                                content = TextToMarkdown.convert(content)
+                                Toast.makeText(context, "Texto convertido a Markdown", Toast.LENGTH_SHORT).show()
+                            },
+                            enabled = content.isNotBlank(),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = "Convertir texto a Markdown" }
+                        ) {
+                            Text("MD")
+                        }
+                    }
                     IconButton(onClick = { save() }) {
                         Icon(Icons.Default.Check, contentDescription = "Guardar nota")
                     }

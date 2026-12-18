@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +59,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -67,13 +72,16 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.data.RecipeImport
 import com.chicoestudioso.listapp.data.RecipePrompt
 import com.chicoestudioso.listapp.data.RecipeViewModel
 import com.chicoestudioso.listapp.ui.components.RecipeDetailScreen
 import com.chicoestudioso.listapp.ui.components.RecipeEditorScreen
+import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.LocalCompactMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -95,11 +103,18 @@ enum class RecipeSort(val label: String) {
 @Composable
 fun RecipesScreen(
     viewModel: RecipeViewModel,
-    onSettings: () -> Unit
+    onThemePicker: () -> Unit,
+    onSettings: () -> Unit,
+    onCreateNote: (String, List<String>) -> Unit = { _, _ -> },
+    onCreateGoal: (String, List<String>) -> Unit = { _, _ -> },
+    onGlobalSearch: () -> Unit = {},
+    openRecipeId: String? = null,
+    onOpenRecipeHandled: () -> Unit = {}
 ) {
     val comic = LocalComicColors.current
     val context = LocalContext.current
     val recipes by viewModel.recipes.collectAsState()
+    val mealPlan by viewModel.mealPlan.collectAsState()
 
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(RecipeFilter.ALL) }
@@ -109,8 +124,38 @@ fun RecipesScreen(
     var editorRecipe by remember { mutableStateOf<Recipe?>(null) }
     var showPromptDialog by remember { mutableStateOf(false) }
     var showPasteDialog by remember { mutableStateOf(false) }
+    var showPlanner by remember { mutableStateOf(false) }
     var pasteText by remember { mutableStateOf("") }
     var pasteError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(openRecipeId, recipes) {
+        if (openRecipeId != null) {
+            val exists = recipes.any { it.id == openRecipeId }
+            onOpenRecipeHandled()
+            if (exists) {
+                showPlanner = false
+                editorVisible = false
+                detailId = openRecipeId
+            }
+        }
+    }
+
+    if (showPlanner) {
+        MealPlannerScreen(
+            recipes = recipes,
+            mealPlan = mealPlan,
+            onAssign = { date, recipeId -> viewModel.assignMeal(date, recipeId) },
+            onRemove = { date -> viewModel.removeMeal(date) },
+            onMarkCooked = { recipeId ->
+                viewModel.markCooked(recipeId)
+                Toast.makeText(context, "Receta marcada como cocinada", Toast.LENGTH_SHORT).show()
+            },
+            onCreateNote = onCreateNote,
+            onCreateGoal = onCreateGoal,
+            onBack = { showPlanner = false }
+        )
+        return
+    }
 
     if (editorVisible) {
         RecipeEditorScreen(
@@ -148,6 +193,24 @@ fun RecipesScreen(
             onAddSuggestion = { text -> viewModel.addSuggestion(detailRecipe.id, text) },
             onDeleteSuggestion = { suggestionId ->
                 viewModel.deleteSuggestion(detailRecipe.id, suggestionId)
+            },
+            onCreateNoteFromIngredients = {
+                onCreateNote(
+                    "Compra: ${detailRecipe.title.ifBlank { "receta" }}",
+                    detailRecipe.ingredients
+                )
+            },
+            onCreateGoalFromIngredients = {
+                onCreateGoal(
+                    "Compra: ${detailRecipe.title.ifBlank { "receta" }}",
+                    detailRecipe.ingredients
+                )
+            },
+            onAddStepPhoto = { stepIndex, uri ->
+                viewModel.addStepPhoto(detailRecipe.id, stepIndex, uri)
+            },
+            onRemoveStepPhoto = { photoId ->
+                viewModel.removeStepPhoto(detailRecipe.id, photoId)
             }
         )
         return
@@ -189,6 +252,16 @@ fun RecipesScreen(
                     actionIconContentColor = comic.ink
                 ),
                 actions = {
+                    IconButton(onClick = onGlobalSearch) {
+                        Icon(Icons.Default.Search, contentDescription = "Búsqueda global")
+                    }
+                    IconButton(onClick = { showPlanner = true }) {
+                        Text(
+                            "📅",
+                            modifier = Modifier.semantics { contentDescription = "Menú semanal" }
+                        )
+                    }
+                    ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Ajustes")
                     }
@@ -419,6 +492,10 @@ fun RecipesScreen(
 @Composable
 private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
     val comic = LocalComicColors.current
+    val compact = LocalCompactMode.current
+    val coverBitmap = remember(recipe.coverImage?.localPath) {
+        recipe.coverImage?.let { NoteFileStore.imageThumbnail(it, 600) }
+    }
     val dateFormat = remember { SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()) }
     val summary = remember(recipe) {
         buildString {
@@ -443,7 +520,19 @@ private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = comic.card),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(if (compact) 10.dp else 16.dp)) {
+            if (coverBitmap != null) {
+                Image(
+                    bitmap = coverBitmap.asImageBitmap(),
+                    contentDescription = "Foto de portada de ${recipe.title.ifBlank { "la receta" }}",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                )
+                Spacer(Modifier.height(10.dp))
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = recipe.title.ifBlank { "Receta sin título" },
@@ -465,14 +554,16 @@ private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = recipe.description.ifBlank { "Sin descripción" }.replace('\n', ' ').take(170),
-                style = MaterialTheme.typography.bodyMedium,
-                color = comic.ink.copy(alpha = 0.82f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (!compact) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = recipe.description.ifBlank { "Sin descripción" }.replace('\n', ' ').take(170),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = comic.ink.copy(alpha = 0.82f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
             val metadata = buildList {
                 if (recipe.servings.isNotBlank()) add("🍽️ ${recipe.servings}")
@@ -502,19 +593,21 @@ private fun RecipeCard(recipe: Recipe, onClick: () -> Unit) {
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
-            val meta = buildList {
-                add("🕒 " + dateFormat.format(Date(recipe.updatedAt)))
-                if (recipe.ingredients.isNotEmpty()) add("🛒 ${recipe.ingredients.size}")
-                if (recipe.steps.isNotEmpty()) add("👣 ${recipe.steps.size}")
-                if (recipe.suggestions.isNotEmpty()) add("📝 ${recipe.suggestions.size}")
-                if (recipe.cookCount > 0) add("✅ ${recipe.cookCount}")
-            }.joinToString(" · ")
-            Text(
-                text = meta,
-                style = MaterialTheme.typography.labelSmall,
-                color = comic.muted
-            )
+            if (!compact) {
+                Spacer(Modifier.height(8.dp))
+                val meta = buildList {
+                    add("🕒 " + dateFormat.format(Date(recipe.updatedAt)))
+                    if (recipe.ingredients.isNotEmpty()) add("🛒 ${recipe.ingredients.size}")
+                    if (recipe.steps.isNotEmpty()) add("👣 ${recipe.steps.size}")
+                    if (recipe.suggestions.isNotEmpty()) add("📝 ${recipe.suggestions.size}")
+                    if (recipe.cookCount > 0) add("✅ ${recipe.cookCount}")
+                }.joinToString(" · ")
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = comic.muted
+                )
+            }
         }
     }
 }

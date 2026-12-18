@@ -8,6 +8,12 @@ data class RecipeSuggestion(
     val createdAt: Long = System.currentTimeMillis()
 )
 
+data class RecipeStepPhoto(
+    val id: String = UUID.randomUUID().toString(),
+    val stepIndex: Int = 0,
+    val attachment: NoteAttachment
+)
+
 data class Recipe(
     val id: String = UUID.randomUUID().toString(),
     val title: String = "",
@@ -26,6 +32,10 @@ data class Recipe(
     val favorite: Boolean = false,
     val cookCount: Int = 0,
     val lastCookedAt: Long? = null,
+    /** Imagen de portada opcional. */
+    val coverImage: NoteAttachment? = null,
+    /** Fotos asociadas a cada paso (stepIndex empieza en 0). */
+    val stepPhotos: List<RecipeStepPhoto> = emptyList(),
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

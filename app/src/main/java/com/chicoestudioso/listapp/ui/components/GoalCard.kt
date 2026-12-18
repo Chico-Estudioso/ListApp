@@ -53,6 +53,7 @@ import com.chicoestudioso.listapp.data.Priority
 import com.chicoestudioso.listapp.data.Recurrence
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.LocalCompactMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,6 +72,7 @@ fun GoalCard(
     dragHandleModifier: Modifier = Modifier
 ) {
     val comic = LocalComicColors.current
+    val compact = LocalCompactMode.current
     val dateFormat = remember { SimpleDateFormat("dd MMM", Locale.getDefault()) }
     val dateTimeFormat = remember { SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()) }
     val priorityColor = when (goal.priority) {
@@ -87,17 +89,22 @@ fun GoalCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(2.dp, comic.ink),
+        shape = RoundedCornerShape(if (compact) 14.dp else 20.dp),
+        border = BorderStroke(if (compact) 1.dp else 2.dp, comic.ink),
         colors = CardDefaults.cardColors(
             containerColor = if (goal.completed) comic.cardCompleted else comic.card
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = if (compact) 1.dp else 4.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
+                .padding(
+                    start = 8.dp,
+                    end = 4.dp,
+                    top = if (compact) 2.dp else 8.dp,
+                    bottom = if (compact) 2.dp else 8.dp
+                )
                 .alpha(if (goal.completed) 0.68f else 1f),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -157,7 +164,7 @@ fun GoalCard(
                     }
                 }
 
-                if (goal.subtasks.isNotEmpty()) {
+                if (goal.subtasks.isNotEmpty() && !compact) {
                     val doneSubs = goal.subtasks.count { it.done }
                     val totalSubs = goal.subtasks.size
                     Row(
@@ -197,7 +204,7 @@ fun GoalCard(
                 goal.reminderAt?.let {
                     indicators.add("⏰ " + dateTimeFormat.format(Date(it)))
                 }
-                if (indicators.isNotEmpty()) {
+                if (indicators.isNotEmpty() && !compact) {
                     Text(
                         text = indicators.joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
@@ -206,7 +213,7 @@ fun GoalCard(
                     )
                 }
 
-                if (goal.tags.isNotEmpty()) {
+                if (goal.tags.isNotEmpty() && !compact) {
                     Row(
                         modifier = Modifier
                             .padding(top = 4.dp)

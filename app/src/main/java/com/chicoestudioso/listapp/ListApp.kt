@@ -1,6 +1,8 @@
 package com.chicoestudioso.listapp
 
 import android.app.Application
+import com.chicoestudioso.listapp.backup.BackupScheduler
+import com.chicoestudioso.listapp.focus.FocusManager
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.notifications.ReminderScheduler
 
@@ -11,5 +13,9 @@ class ListApp : Application() {
         NotificationHelper.createChannels(this)
         // Reaplica el recordatorio diario tras reinicios/actualizaciones.
         ReminderScheduler.apply(this)
+        // Si una sesión de enfoque terminó mientras la app estaba cerrada, la registra.
+        FocusManager.syncFinished(this)
+        // Reaplica la copia de seguridad automática si estaba activada.
+        BackupScheduler.apply(this)
     }
 }

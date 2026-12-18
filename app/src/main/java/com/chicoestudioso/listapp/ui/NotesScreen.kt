@@ -40,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +64,9 @@ import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.Note
 import com.chicoestudioso.listapp.data.NoteSecurity
 import com.chicoestudioso.listapp.data.NoteViewModel
+import com.chicoestudioso.listapp.ui.components.LinkifiedText
 import com.chicoestudioso.listapp.ui.components.NoteEditorScreen
+import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -87,7 +90,11 @@ enum class NoteSort(val label: String) {
 @Composable
 fun NotesScreen(
     viewModel: NoteViewModel,
-    onSettings: () -> Unit
+    onThemePicker: () -> Unit,
+    onSettings: () -> Unit,
+    onGlobalSearch: () -> Unit = {},
+    openNoteId: String? = null,
+    onOpenNoteHandled: () -> Unit = {}
 ) {
     val comic = LocalComicColors.current
     val context = LocalContext.current
@@ -116,6 +123,14 @@ fun NotesScreen(
         }
         editorNote = null
         editorVisible = false
+    }
+
+    LaunchedEffect(openNoteId, notes) {
+        if (openNoteId != null) {
+            val target = notes.firstOrNull { it.id == openNoteId }
+            onOpenNoteHandled()
+            if (target != null) openNote(target)
+        }
     }
 
     if (editorVisible) {
@@ -188,6 +203,10 @@ fun NotesScreen(
                     actionIconContentColor = comic.ink
                 ),
                 actions = {
+                    IconButton(onClick = onGlobalSearch) {
+                        Icon(Icons.Default.Search, contentDescription = "Búsqueda global")
+                    }
+                    ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Ajustes")
                     }
@@ -376,7 +395,7 @@ private fun NoteCard(
                 note.content.isNotBlank() -> note.content.replace('\n', ' ').take(160)
                 else -> "Sin contenido"
             }
-            Text(
+            LinkifiedText(
                 text = preview,
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (locked) comic.muted else comic.ink.copy(alpha = 0.82f),

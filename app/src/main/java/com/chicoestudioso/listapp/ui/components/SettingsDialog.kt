@@ -1,7 +1,6 @@
 package com.chicoestudioso.listapp.ui.components
 
 import android.app.TimePickerDialog
-import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -46,27 +45,40 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.backup.BackupManager
+import com.chicoestudioso.listapp.backup.BackupScheduler
 import com.chicoestudioso.listapp.data.AppSettings
+import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.DictationLanguage
 import com.chicoestudioso.listapp.data.GoalRepository
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.notifications.ReminderScheduler
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.widget.GoalsWidgetProvider
 import com.chicoestudioso.listapp.updates.AppUpdater
+import com.chicoestudioso.listapp.updates.InstallAttempt
 import com.chicoestudioso.listapp.updates.UpdateException
 import com.chicoestudioso.listapp.updates.UpdateInfo
+import com.chicoestudioso.listapp.updates.attemptInstallUpdate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun SettingsDialog(
     darkMode: Boolean,
     palette: ComicPalette,
+    customTheme: CustomTheme,
+    compactMode: Boolean,
     largeText: Boolean,
     highContrast: Boolean,
     onThemeChange: (Boolean, ComicPalette) -> Unit,
+    onCustomThemeChange: (CustomTheme) -> Unit,
+    onCompactModeChange: (Boolean) -> Unit,
     onAccessibilityChange: (Boolean, Boolean) -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
@@ -74,18 +86,32 @@ fun SettingsDialog(
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
+    val existingGoals = remember { GoalRepository(context).loadGoals() }
+    val widgetCategories = remember { existingGoals.map { it.category }.filter { it.isNotBlank() }.distinct().sorted() }
+    val widgetTags = remember { existingGoals.flatMap { it.tags }.filter { it.isNotBlank() }.distinct().sorted() }
 
     var reminderEnabled by remember { mutableStateOf(AppSettings.isReminderEnabled(context)) }
     var hour by remember { mutableIntStateOf(AppSettings.reminderHour(context)) }
     var minute by remember { mutableIntStateOf(AppSettings.reminderMinute(context)) }
     var darkModeState by remember { mutableStateOf(darkMode) }
     var paletteState by remember { mutableStateOf(palette) }
+    var customThemeState by remember { mutableStateOf(customTheme) }
+    var showCustomEditor by remember { mutableStateOf(false) }
+    var compactModeState by remember { mutableStateOf(compactMode) }
     var largeTextState by remember { mutableStateOf(largeText) }
     var highContrastState by remember { mutableStateOf(highContrast) }
     var dictationLanguage by remember { mutableStateOf(AppSettings.dictationLanguage(context)) }
     var dictationVocabulary by remember {
         mutableStateOf(AppSettings.dictationVocabulary(context).joinToString("\n"))
     }
+    var autoBackupEnabled by remember { mutableStateOf(AppSettings.isAutoBackupEnabled(context)) }
+    var lastBackupAt by remember { mutableStateOf(AppSettings.lastBackupAt(context)) }
+    var widgetCategory by remember { mutableStateOf(AppSettings.widgetCategory(context)) }
+    var widgetTag by remember { mutableStateOf(AppSettings.widgetTag(context)) }
+    var widgetPendingOnly by remember { mutableStateOf(AppSettings.widgetPendingOnly(context)) }
+    var widgetMaxRows by remember { mutableIntStateOf(AppSettings.widgetMaxRows(context)) }
+    var backupMessage by remember { mutableStateOf<String?>(null) }
+    var showMarkdownConverter by remember { mutableStateOf(false) }
 
     val currentVersion = remember { AppUpdater.currentVersion(context) }
     var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
@@ -96,7 +122,7 @@ fun SettingsDialog(
     ) {
         val state = updateState
         if (state is UpdateUiState.Ready) {
-            updateState = when (val attempt = attemptInstall(context, state.file)) {
+            updateState = when (val attempt = attemptInstallUpdate(context, state.file)) {
                 InstallAttempt.Started -> UpdateUiState.Installing(state.info)
                 InstallAttempt.NeedsPermission -> state.copy(permissionNeeded = true)
                 is InstallAttempt.Failed -> UpdateUiState.Error(attempt.message, state.info)
@@ -137,7 +163,7 @@ fun SettingsDialog(
                 val file = AppUpdater.downloadUpdate(context, info) { percent ->
                     updateState = UpdateUiState.Downloading(info, percent)
                 }
-                when (val attempt = attemptInstall(context, file)) {
+                when (val attempt = attemptInstallUpdate(context, file)) {
                     InstallAttempt.Started -> updateState = UpdateUiState.Installing(info)
                     InstallAttempt.NeedsPermission -> {
                         updateState = UpdateUiState.Ready(info, file, permissionNeeded = true)
@@ -168,6 +194,21 @@ fun SettingsDialog(
         }
     }
 
+    if (showMarkdownConverter) {
+        MarkdownConverterDialog(onDismiss = { showMarkdownConverter = false })
+    }
+
+    if (showCustomEditor) {
+        CustomThemeEditorDialog(
+            theme = customThemeState,
+            onThemeChange = { updated ->
+                customThemeState = updated
+                onCustomThemeChange(updated)
+            },
+            onDismiss = { showCustomEditor = false }
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ajustes", style = MaterialTheme.typography.headlineMedium) },
@@ -175,7 +216,7 @@ fun SettingsDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 480.dp)
+                    .heightIn(max = 520.dp)
                     .verticalScroll(rememberScrollState())
             ) {
                 UpdatesSection(
@@ -184,7 +225,7 @@ fun SettingsDialog(
                     onCheck = startCheck,
                     onDownload = startDownload,
                     onInstall = { info, file ->
-                        when (val attempt = attemptInstall(context, file)) {
+                        when (val attempt = attemptInstallUpdate(context, file)) {
                             InstallAttempt.Started -> updateState = UpdateUiState.Installing(info)
                             InstallAttempt.NeedsPermission -> {
                                 updateState = UpdateUiState.Ready(
@@ -296,6 +337,102 @@ fun SettingsDialog(
                         )
                     }
                 }
+                if (paletteState == ComicPalette.CUSTOM) {
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { showCustomEditor = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("🎨 Editar colores personalizados")
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Modo compacto", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Interfaz más sobria: oculta progreso y descripciones",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = comic.muted
+                        )
+                    }
+                    Switch(
+                        checked = compactModeState,
+                        onCheckedChange = { compactModeState = it },
+                        modifier = Modifier.semantics { contentDescription = "Modo compacto" }
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Text("Widget", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Elige qué objetivos muestra el widget en la pantalla de inicio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+                Spacer(Modifier.height(6.dp))
+                Text("Categoría", style = MaterialTheme.typography.bodySmall, color = comic.muted)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = widgetCategory == null,
+                        onClick = { widgetCategory = null },
+                        label = { Text("Todas") }
+                    )
+                    widgetCategories.forEach { category ->
+                        FilterChip(
+                            selected = widgetCategory == category,
+                            onClick = { widgetCategory = category },
+                            label = { Text(category) }
+                        )
+                    }
+                }
+                Text("Etiqueta", style = MaterialTheme.typography.bodySmall, color = comic.muted)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = widgetTag == null,
+                        onClick = { widgetTag = null },
+                        label = { Text("Todas") }
+                    )
+                    widgetTags.forEach { tag ->
+                        FilterChip(
+                            selected = widgetTag == tag,
+                            onClick = { widgetTag = tag },
+                            label = { Text("#$tag") }
+                        )
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Solo pendientes",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = widgetPendingOnly,
+                        onCheckedChange = { widgetPendingOnly = it },
+                        modifier = Modifier.semantics { contentDescription = "Widget solo pendientes" }
+                    )
+                }
+                Text("Filas visibles", style = MaterialTheme.typography.bodySmall, color = comic.muted)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(3, 5, 8, 10).forEach { rows ->
+                        FilterChip(
+                            selected = widgetMaxRows == rows,
+                            onClick = { widgetMaxRows = rows },
+                            label = { Text("$rows") }
+                        )
+                    }
+                }
 
                 Spacer(Modifier.height(16.dp))
                 Text("Accesibilidad", style = MaterialTheme.typography.titleMedium)
@@ -380,13 +517,81 @@ fun SettingsDialog(
                 Spacer(Modifier.height(16.dp))
                 Text("Copia de seguridad", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Copia automática diaria", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Guarda una copia JSON en la app y conserva las 7 últimas",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = comic.muted
+                        )
+                    }
+                    Switch(
+                        checked = autoBackupEnabled,
+                        onCheckedChange = { autoBackupEnabled = it },
+                        modifier = Modifier.semantics { contentDescription = "Copia automática diaria" }
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                val lastBackupText = lastBackupAt?.let { time ->
+                    "Última copia: " +
+                        SimpleDateFormat("dd MMM yyyy HH:mm", Locale.getDefault()).format(Date(time))
+                } ?: "Todavía no se ha creado ninguna copia automática."
+                Text(lastBackupText, style = MaterialTheme.typography.bodySmall, color = comic.muted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            val created = BackupManager.createBackup(context)
+                            lastBackupAt = AppSettings.lastBackupAt(context)
+                            backupMessage = if (created != null) {
+                                "Copia creada: ${created.name}"
+                            } else {
+                                "No se pudo crear la copia"
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Copia ahora") }
+                    OutlinedButton(
+                        onClick = {
+                            if (!BackupManager.shareLatest(context)) {
+                                backupMessage = "No se pudo compartir la copia"
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Compartir") }
+                }
+                backupMessage?.let { message ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.ink,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("Herramientas", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { showMarkdownConverter = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("📝 Convertir texto a Markdown")
+                }
+                Text(
+                    "Pega cualquier texto y lo transforma en Markdown ordenado (títulos, listas y enlaces).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+                Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onExport, modifier = Modifier.weight(1f)) { Text("Exportar") }
                     OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) { Text("Importar") }
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Exportar guarda un JSON con objetivos, notas, proyectos y plantillas IA, recetas y guías; importar reemplaza los datos actuales. Los adjuntos no se copian dentro del JSON; las plantillas vinculadas sí se incluyen en el Markdown exportado de cada proyecto.",
+                    "Exportar guarda un JSON con objetivos, notas, proyectos y plantillas IA, recetas, menú semanal y guías; importar reemplaza los datos actuales. Los adjuntos no se copian dentro del JSON; las plantillas vinculadas sí se incluyen en el Markdown exportado de cada proyecto.",
                     style = MaterialTheme.typography.bodySmall,
                     color = comic.muted
                 )
@@ -406,7 +611,23 @@ fun SettingsDialog(
                 AppSettings.setDictationLanguage(context, dictationLanguage)
                 AppSettings.setDictationVocabulary(context, dictationVocabulary.lines())
                 onThemeChange(darkModeState, paletteState)
+                onCustomThemeChange(customThemeState)
+                onCompactModeChange(compactModeState)
                 onAccessibilityChange(largeTextState, highContrastState)
+                val wasAutoBackup = AppSettings.isAutoBackupEnabled(context)
+                AppSettings.setAutoBackupEnabled(context, autoBackupEnabled)
+                BackupScheduler.apply(context)
+                if (autoBackupEnabled && !wasAutoBackup) {
+                    BackupManager.createBackup(context)
+                }
+                AppSettings.setWidgetConfig(
+                    context,
+                    widgetCategory,
+                    widgetTag,
+                    widgetPendingOnly,
+                    widgetMaxRows
+                )
+                GoalsWidgetProvider.updateAll(context)
                 onDismiss()
             }) {
                 Text("Guardar")
@@ -431,24 +652,6 @@ private sealed interface UpdateUiState {
     ) : UpdateUiState
     data class Installing(val info: UpdateInfo) : UpdateUiState
     data class Error(val message: String, val info: UpdateInfo?) : UpdateUiState
-}
-
-private sealed interface InstallAttempt {
-    data object Started : InstallAttempt
-    data object NeedsPermission : InstallAttempt
-    data class Failed(val message: String) : InstallAttempt
-}
-
-private fun attemptInstall(context: Context, file: File): InstallAttempt {
-    if (!AppUpdater.canInstallPackages(context)) return InstallAttempt.NeedsPermission
-    return runCatching { AppUpdater.launchInstaller(context, file) }.fold(
-        onSuccess = { InstallAttempt.Started },
-        onFailure = { error ->
-            InstallAttempt.Failed(
-                "No se pudo abrir el instalador: ${error.message ?: "error desconocido"}"
-            )
-        }
-    )
 }
 
 @Composable
@@ -480,7 +683,7 @@ private fun UpdatesSection(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "Comprueba en GitHub si hay una versión nueva y descárgala sin salir de la app.",
+                "Al abrir la app se comprueba automáticamente si hay una versión nueva; aquí puedes hacerlo cuando quieras.",
                 style = MaterialTheme.typography.bodySmall,
                 color = comic.muted
             )

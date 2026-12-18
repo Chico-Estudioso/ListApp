@@ -155,6 +155,27 @@ object NotificationHelper {
         }
     }
 
+    const val FOCUS_NOTIFICATION_ID = 2001
+
+    /** Aviso al terminar una sesión de enfoque / Pomodoro. */
+    fun showFocusFinished(context: Context, goalTitle: String, minutes: Int) {
+        createChannels(context)
+        if (!canNotify(context)) return
+        val notification = NotificationCompat.Builder(context, CHANNEL_GOALS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Sesión de enfoque completada")
+            .setContentText("¡Buen trabajo! $minutes min enfocado en «$goalTitle».")
+            .setContentIntent(GoalIntents.openApp(context))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(FOCUS_NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // Sin permiso de notificaciones no se muestra.
+        }
+    }
+
     /** Notificación individual para un objetivo (recordatorio). */
     fun showGoalNotification(context: Context, goal: Goal) {
         createChannels(context)

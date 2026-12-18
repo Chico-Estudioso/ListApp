@@ -8,8 +8,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.chicoestudioso.listapp.data.CustomTheme
+import com.chicoestudioso.listapp.data.DefaultCustomTheme
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -20,7 +23,9 @@ enum class ComicPalette(val label: String) {
     CLASSIC("Clásico"),
     NEON("Neón"),
     PASTEL("Pastel"),
-    RETRO("Retro")
+    RETRO("Retro"),
+    OCEANO("Océano"),
+    CUSTOM("Personalizada")
 }
 
 data class ComicColors(
@@ -103,6 +108,22 @@ private val RetroDark = ComicColors(
     isDark = true
 )
 
+private val OceanoLight = ComicColors(
+    ink = Color(0xFF0B2545), paper = Color(0xFFEAF6FF), yellow = Color(0xFFFFD166),
+    pink = Color(0xFFFF6B9D), blue = Color(0xFF1E88E5), green = Color(0xFF00BFA6),
+    orange = Color(0xFFFF9F43), purple = Color(0xFF6C63FF), danger = Color(0xFFD90429),
+    card = Color(0xFFFFFFFF), cardCompleted = Color(0xFFDCEEFF), muted = Color(0xFF5A7184),
+    isDark = false
+)
+
+private val OceanoDark = ComicColors(
+    ink = Color(0xFFE6F1FF), paper = Color(0xFF0A1929), yellow = Color(0xFFFFD166),
+    pink = Color(0xFFFF7EB0), blue = Color(0xFF4FC3F7), green = Color(0xFF2DD4BF),
+    orange = Color(0xFFFFB067), purple = Color(0xFF9D8DFF), danger = Color(0xFFFF6B6B),
+    card = Color(0xFF12304A), cardCompleted = Color(0xFF193C5A), muted = Color(0xFF9DB8CC),
+    isDark = true
+)
+
 private val HighContrastLight = ComicColors(
     ink = Color(0xFF000000), paper = Color(0xFFFFFFFF), yellow = Color(0xFFFFE600),
     pink = Color(0xFFB0004F), blue = Color(0xFF0033CC), green = Color(0xFF006B54),
@@ -122,7 +143,8 @@ private val HighContrastDark = ComicColors(
 fun comicColorsFor(
     palette: ComicPalette,
     darkMode: Boolean,
-    highContrast: Boolean = false
+    highContrast: Boolean = false,
+    customTheme: CustomTheme? = null
 ): ComicColors {
     if (highContrast) return if (darkMode) HighContrastDark else HighContrastLight
     return when (palette) {
@@ -130,10 +152,18 @@ fun comicColorsFor(
         ComicPalette.NEON -> if (darkMode) NeonDark else NeonLight
         ComicPalette.PASTEL -> if (darkMode) PastelDark else PastelLight
         ComicPalette.RETRO -> if (darkMode) RetroDark else RetroLight
+        ComicPalette.OCEANO -> if (darkMode) OceanoDark else OceanoLight
+        ComicPalette.CUSTOM -> {
+            val theme = customTheme ?: DefaultCustomTheme
+            (if (darkMode) theme.dark else theme.light).toComicColors(darkMode)
+        }
     }
 }
 
 val LocalComicColors = staticCompositionLocalOf { ClassicLight }
+
+/** Si está activo, las pantallas usan una interfaz más compacta y sobria. */
+val LocalCompactMode = compositionLocalOf { false }
 
 private val ComicTypography = Typography(
     displaySmall = TextStyle(
@@ -176,9 +206,11 @@ fun ListAppTheme(
     darkMode: Boolean = false,
     palette: ComicPalette = ComicPalette.CLASSIC,
     highContrast: Boolean = false,
+    customTheme: CustomTheme? = null,
+    compactMode: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val comic = comicColorsFor(palette, darkMode, highContrast)
+    val comic = comicColorsFor(palette, darkMode, highContrast, customTheme)
 
     val colorScheme = if (darkMode) {
         darkColorScheme(
@@ -216,7 +248,10 @@ fun ListAppTheme(
         )
     }
 
-    CompositionLocalProvider(LocalComicColors provides comic) {
+    CompositionLocalProvider(
+        LocalComicColors provides comic,
+        LocalCompactMode provides compactMode
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = ComicTypography,
