@@ -82,6 +82,7 @@ fun SettingsDialog(
     onAccessibilityChange: (Boolean, Boolean) -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
+    onOpenForum: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -112,6 +113,7 @@ fun SettingsDialog(
     var widgetMaxRows by remember { mutableIntStateOf(AppSettings.widgetMaxRows(context)) }
     var backupMessage by remember { mutableStateOf<String?>(null) }
     var showMarkdownConverter by remember { mutableStateOf(false) }
+    val webSession = remember { AppSettings.webSession(context) }
 
     val currentVersion = remember { AppUpdater.currentVersion(context) }
     var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
@@ -595,6 +597,26 @@ fun SettingsDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = comic.muted
                 )
+
+                Spacer(Modifier.height(16.dp))
+                Text("Cuenta web y foro ListApp", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (webSession == null) {
+                        "Sin sesión iniciada. Entra con tu cuenta del portfolio para leer y escribir en el foro de la categoría ListApp."
+                    } else {
+                        "Sesión iniciada como ${webSession.email.ifBlank { "tu cuenta del portfolio" }}."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onOpenForum,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Abrir foro ListApp")
+                }
 
                 Spacer(Modifier.height(8.dp))
                 Text(

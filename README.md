@@ -28,7 +28,7 @@ y 5 paletas seleccionables.
   (15/25/45/60 min); el temporizador sigue en segundo plano, avisa con notificación al terminar
   y registra las sesiones y minutos en estadísticas.
 - **Búsqueda global**: icono de lupa en las barras superiores para buscar a la vez en objetivos,
-  notas, proyectos IA y recetas, con apertura directa del resultado.
+  notas, proyectos IA, recetas y guías, con apertura directa del resultado.
 - **Enlaces pulsables**: cualquier URL (`https://...` o `www....`) escrita en notas, recetas o
   proyectos IA se muestra subrayada y se abre directamente en el navegador al tocarla.
 - **Convertidor de texto a Markdown**: desde *Ajustes → Herramientas* (o el botón `MD` del editor
@@ -70,6 +70,14 @@ y 5 paletas seleccionables.
   el texto fuente Markdown y guardar cambios. Incluye guías precargadas y se pueden añadir más
   guías Markdown. El modelo incluye `sourceUrl` para enlazar o sincronizar guías con el sitio
   web del usuario.
+- **Cuenta web y foro ListApp** (*Ajustes → Cuenta web y foro ListApp*): inicio de sesión con
+  la misma cuenta del blog secreto del portfolio (`portfolio-maurosh.web.app`), estado de
+  aprobación de la cuenta, listado de hilos publicados de la categoría **ListApp**, lectura
+  renderizada en Markdown de cada hilo, respuestas y creación de hilos nuevos (quedan
+  pendientes de revisión en la web). Usa Firebase Auth y Firestore por REST con la API key
+  pública del proyecto; la sesión se guarda en las preferencias de la app y se borra al cerrar
+  sesión. Los detalles de la integración están en `docs/LISTAPP.md` del repositorio del
+  portfolio.
 - **Dictado por voz mejorado** en todos los campos de texto editables (objetivos, subtareas,
   notas, proyectos IA, plantillas, recetas y sugerencias): el micrófono está dentro del propio
   campo, transcribe en directo mientras hablas e inserta el texto al terminar. Usa el
@@ -181,7 +189,8 @@ ofrecerá a los usuarios.
     `Recipe`/`RecipeSuggestion`/`RecipeStepPhoto`, `MealPlan` y `Guide`; `BackupJson` (copia
     unificada); `NoteFileStore` (adjuntos internos y miniaturas), `NoteSecurity` (hash de
     contraseñas); `RecipeImport`/`RecipePrompt` (parser de recetas y prompt para IA);
-    `DictationVocabulary` (vocabulario y correcciones de dictado); repositorios, ViewModels
+    `DictationVocabulary` (vocabulario y correcciones de dictado); `PortfolioApi` (cliente REST
+    de Firebase Auth y Firestore del portfolio) y `PortfolioViewModel`; repositorios, ViewModels
     y `AppSettings`; `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
   - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
   - `data/TextToMarkdown.kt`: conversor genérico de texto plano a Markdown (`TextToMarkdown.convert`).
@@ -195,7 +204,8 @@ ofrecerá a los usuarios.
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
   - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas/Guías),
     `NotesScreen`, `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`,
-    `MealPlannerScreen`, `GuidesScreen`, `StatsScreen`, `components/` (tarjeta, editores,
+    `MealPlannerScreen`, `GuidesScreen`, `ForumScreen` (cuenta web y foro ListApp),
+    `StatsScreen`, `components/` (tarjeta, editores,
     detalle de receta con páginas y fotos, subtareas, adjuntos, `DictationButton`
     reutilizable, renderizador `MarkdownText`, ajustes, selector de colores y búsqueda
     global, diálogo de enfoque) y `theme/` (paletas, paleta personalizada, modo oscuro,
@@ -233,3 +243,8 @@ ofrecerá a los usuarios.
 - Las sugerencias de una receta se añaden desde su pestaña *Notas*; el botón *He cocinado esta
   receta* incrementa el contador y guarda la fecha de la última vez.
 - Para añadir el widget: mantén pulsado el escritorio → Widgets → ListApp.
+- **Cuenta web / foro ListApp**: la sesión usa la API key pública del proyecto Firebase del
+  portfolio (con cabecera `Referer` a `https://portfolio-maurosh.web.app/` por la restricción
+  de la key) y las reglas de Firestore. Los hilos creados desde la app nacen pendientes de
+  revisión; el admin los aprueba en `/secreto/ajustes` de la web. Para crear cuenta o pedir
+  aprobación hay que entrar en la web secreta (`/secreto/entrar`).

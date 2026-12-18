@@ -172,6 +172,7 @@ fun MainScreen(
     var showThemePicker by remember { mutableStateOf(false) }
     var showFocusDialog by remember { mutableStateOf(false) }
     var showGlobalSearch by remember { mutableStateOf(false) }
+    var showForum by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Goal?>(null) }
     var subtasksGoalId by remember { mutableStateOf<String?>(null) }
@@ -325,6 +326,11 @@ fun MainScreen(
             recipes = recipes,
             onBack = { showStats = false }
         )
+        return
+    }
+
+    if (showForum) {
+        ForumScreen(onBack = { showForum = false })
         return
     }
 
@@ -602,6 +608,10 @@ fun MainScreen(
             onImport = {
                 showSettings = false
                 importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            },
+            onOpenForum = {
+                showSettings = false
+                showForum = true
             },
             onDismiss = { showSettings = false }
         )

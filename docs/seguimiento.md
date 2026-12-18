@@ -29,9 +29,15 @@
   - `04-desplegar-web-firebase.md` (guía extensa de despliegue web con Firebase Hosting, dominios, CI/CD, rollback y solución de problemas).
 - Integrado `origin/main` (0.12.0) en la rama de trabajo; backup unificado v7 con `mealPlan` y `guides`.
 - En el portfolio web se creó la categoría de foro **ListApp** (`categories/listapp`, tipo `foro`, palo ♦, solo miembros, hilos de miembros, revisión previa y comentarios de miembros).
+- Vinculada ListApp con la web del portfolio:
+  - `data/PortfolioApi.kt`: cliente REST de Firebase Auth (login email/contraseña y renovación de token con `Referer` del dominio por la restricción de la API key) y de Firestore (`members/{uid}`, `runQuery` de hilos publicados de `listapp`, comentarios y `documents:commit` con `REQUEST_TIME` y `{"nullValue": null}` para campos nulos).
+  - `data/PortfolioViewModel.kt`: estado de la cuenta, refresco automático del token, carga de miembro/hilos, creación de hilos y respuestas; la sesión se guarda en `AppSettings.webSession` y se limpia al cerrar sesión.
+  - `ui/ForumScreen.kt`: login, estado de aprobación, lista de hilos, detalle renderizado en Markdown (`MarkdownText`), respuestas con dictado y diálogo de nuevo hilo (aviso de revisión previa). Accesible desde *Ajustes → Cuenta web y foro ListApp* (con estado de sesión).
+  - Probada la sintaxis REST contra el emulador de Auth/Firestore con un script temporal (runQuery, alta de hilo `pending`, aprobación simulada, comentario y listado); no se ha probado el login real contra producción por no tener credenciales de usuario de prueba.
 - Verificado con `assembleDebug` y `lintDebug`: build correcto y 0 errores de lint.
+- Documentada la integración en el portfolio: `docs/LISTAPP.md`, categoría `listapp` en `scripts/seed-blog.ts`, `docs/ROADMAP.md` (fase 6e) y `docs/FIREBASE_SETUP.md`.
 
 ### Pendiente
-- Vincular ListApp con la web del usuario: inicio de sesión y flujo para publicar/leer hilos de la categoría **ListApp** desde la app.
 - Completar y revisar el PR #12 contra `main` (sin crear release todavía).
+- Probar el flujo real contra producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
 - No se ha incrementado versión ni publicado release: la versión sigue en `versionCode 12` / `versionName 0.12.0`.
