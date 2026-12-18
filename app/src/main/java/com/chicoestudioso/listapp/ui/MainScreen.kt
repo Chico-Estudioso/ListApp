@@ -178,6 +178,7 @@ fun MainScreen(
     var pendingNoteId by remember { mutableStateOf<String?>(null) }
     var pendingProjectId by remember { mutableStateOf<String?>(null) }
     var pendingRecipeId by remember { mutableStateOf<String?>(null) }
+    var pendingGuideId by remember { mutableStateOf<String?>(null) }
     var autoUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
 
     val createNoteFromList: (String, List<String>) -> Unit = { title, items ->
@@ -487,7 +488,10 @@ fun MainScreen(
                 MainTab.GUIDES -> {
                     GuidesScreen(
                         viewModel = guideViewModel,
-                        onSettings = { showSettings = true }
+                        onThemePicker = { showThemePicker = true },
+                        onSettings = { showSettings = true },
+                        pendingGuideId = pendingGuideId,
+                        onGuideHandled = { pendingGuideId = null }
                     )
                 }
             }
@@ -536,6 +540,7 @@ fun MainScreen(
             notes = notes,
             projects = aiProjects,
             recipes = recipes,
+            guides = guides,
             onOpenGoal = { goal ->
                 showGlobalSearch = false
                 tab = MainTab.GOALS
@@ -556,6 +561,11 @@ fun MainScreen(
                 showGlobalSearch = false
                 tab = MainTab.RECIPES
                 pendingRecipeId = recipe.id
+            },
+            onOpenGuide = { guide ->
+                showGlobalSearch = false
+                tab = MainTab.GUIDES
+                pendingGuideId = guide.id
             },
             onDismiss = { showGlobalSearch = false }
         )

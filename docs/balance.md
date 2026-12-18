@@ -1,8 +1,9 @@
 # Balance
 
 ## 2026-12-18
-- Versión actual: `versionCode 9`, `versionName 0.9.0` (sin cambios de versión en esta iteración).
+- Versión actual: `versionCode 12`, `versionName 0.12.0` (sin cambios de versión en esta iteración).
 - Categorías de la app: Objetivos, Notas, Proyectos IA, Recetas y Guías.
-- Pestaña Guías: 0 guías creadas (pendiente de temáticas y contenido).
-- Backup unificado: versión de formato 6 (añade `guides`).
-- Verificación: `assembleDebug` correcto; `lintDebug` con 0 errores y 32 avisos existentes.
+- Pestaña Guías: 4 guías semilla en Markdown (ConexionIA/WSL, compilar mods en Windows, Discord/Vencord y despliegue web con Firebase), con vista renderizada, edición Markdown, creación e importación `.md`.
+- Categoría **ListApp** creada en el foro del portfolio web (pendiente de vincular el inicio de sesión con la app).
+- Backup unificado: versión de formato 7 (incluye `mealPlan` y `guides`).
+- Verificación: `assembleDebug` correcto; `lintDebug` con 0 errores.
