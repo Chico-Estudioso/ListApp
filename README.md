@@ -28,7 +28,7 @@ y 5 paletas seleccionables.
   (15/25/45/60 min); el temporizador sigue en segundo plano, avisa con notificación al terminar
   y registra las sesiones y minutos en estadísticas.
 - **Búsqueda global**: icono de lupa en las barras superiores para buscar a la vez en objetivos,
-  notas, proyectos IA y recetas, con apertura directa del resultado.
+  notas, proyectos IA, recetas y guías, con apertura directa del resultado.
 - **Enlaces pulsables**: cualquier URL (`https://...` o `www....`) escrita en notas, recetas o
   proyectos IA se muestra subrayada y se abre directamente en el navegador al tocarla.
 - **Convertidor de texto a Markdown**: desde *Ajustes → Herramientas* (o el botón `MD` del editor
@@ -65,6 +65,26 @@ y 5 paletas seleccionables.
   para pedir a una IA que devuelva la receta en el formato de la app y un botón **Pegar receta
   IA** que interpreta ese texto (Markdown del prompt o JSON equivalente), lo estructura y abre
   el editor para revisarlo y guardarlo. También permite crear/editar recetas a mano.
+- **Guías** (pestaña *Guías*): biblioteca de guías en **Markdown** organizadas por temas, con
+  búsqueda, filtro por tema, vista de detalle que **renderiza el Markdown** y botón para editar
+  el texto fuente Markdown y guardar cambios. Incluye guías precargadas y se pueden añadir más
+  guías Markdown. El modelo incluye `sourceUrl` para enlazar o sincronizar guías con el sitio
+  web del usuario.
+- **Cuenta web y foro ListApp** (*Ajustes → Cuenta web y foro ListApp*): inicio de sesión con
+  la misma cuenta del blog secreto del portfolio (`portfolio-maurosh.web.app`), estado de
+  aprobación de la cuenta, listado de hilos publicados de la categoría **ListApp**, lectura
+  renderizada en Markdown de cada hilo, respuestas y creación de hilos nuevos (quedan
+  pendientes de revisión en la web). Usa Firebase Auth y Firestore por REST con la API key
+  pública del proyecto; la sesión se guarda en las preferencias de la app y se borra al cerrar
+  sesión. Los detalles de la integración están en `docs/LISTAPP.md` del repositorio del
+  portfolio.
+- **Dictado por voz mejorado** en todos los campos de texto editables (objetivos, subtareas,
+  notas, proyectos IA, plantillas, recetas y sugerencias): el micrófono está dentro del propio
+  campo, transcribe en directo mientras hablas e inserta el texto al terminar. Usa el
+  reconocedor del sistema con pistas de vocabulario (nombres propios y extranjerismos como
+  *One Piece*), detección/cambio automático español-inglés en Android 14+ y un vocabulario
+  personalizado configurable en *Ajustes → Dictado por voz*; corrige variantes frecuentes
+  como «one pis» → «One Piece».
 - **Recetas: fotos y compra**: imagen de portada, fotos por paso con miniaturas, conversión de la
   lista de la compra en **nota checklist** u **objetivo con subtareas**, tanto desde el detalle
   como desde el menú semanal.
@@ -72,9 +92,10 @@ y 5 paletas seleccionables.
   cada día, genera la lista de la compra semanal y permite copiarla, pasarla a nota u objetivo y
   marcar recetas como cocinadas.
 - **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
-  plantillas IA, recetas y menú semanal (compatible con backups antiguos de solo objetivos; los
-  archivos adjuntos no se incrustan). Además, **copia automática diaria** opcional en Ajustes
-  (conserva las 7 últimas en una carpeta interna y permite compartir la última copia).
+  plantillas IA, recetas, menú semanal y guías (compatible con backups antiguos de solo
+  objetivos; los archivos adjuntos no se incrustan). Además, **copia automática diaria**
+  opcional en Ajustes (conserva las 7 últimas en una carpeta interna y permite compartir la
+  última copia).
 - **Actualizaciones integradas**: al abrir la app se comprueba automáticamente la última release
   estable publicada en GitHub y, si hay una versión nueva, aparece un aviso con las notas y el
   botón *Actualizar* (si se elige *Ahora no*, no se vuelve a avisar de esa misma versión). También
@@ -164,11 +185,13 @@ ofrecerá a los usuarios.
 - `app/src/main/java/com/chicoestudioso/listapp/`
   - `MainActivity.kt`: entrada Compose, permisos `POST_NOTIFICATIONS`/`RECORD_AUDIO`,
     estado de tema, texto grande y alto contraste.
-  - `data/`: modelos y JSON de `Goal`, `Note`, `AiProject`, `AiStructureTemplate` y
-    `Recipe`/`RecipeSuggestion`/`RecipeStepPhoto`, `MealPlan`; `BackupJson` (copia unificada); `NoteFileStore` (adjuntos
-    internos y miniaturas), `NoteSecurity` (hash de contraseñas); `RecipeImport`/`RecipePrompt`
-    (parser de recetas y prompt para IA); repositorios, ViewModels y `AppSettings`;
-    `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
+  - `data/`: modelos y JSON de `Goal`, `Note`, `AiProject`, `AiStructureTemplate`,
+    `Recipe`/`RecipeSuggestion`/`RecipeStepPhoto`, `MealPlan` y `Guide`; `BackupJson` (copia
+    unificada); `NoteFileStore` (adjuntos internos y miniaturas), `NoteSecurity` (hash de
+    contraseñas); `RecipeImport`/`RecipePrompt` (parser de recetas y prompt para IA);
+    `DictationVocabulary` (vocabulario y correcciones de dictado); `PortfolioApi` (cliente REST
+    de Firebase Auth y Firestore del portfolio) y `PortfolioViewModel`; repositorios, ViewModels
+    y `AppSettings`; `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
   - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
   - `data/TextToMarkdown.kt`: conversor genérico de texto plano a Markdown (`TextToMarkdown.convert`).
   - `ui/components/LinkifiedText.kt`: texto con detección de URLs y enlaces pulsables; `MarkdownConverterDialog.kt`: diálogo de conversión y copiado.
@@ -179,11 +202,14 @@ ofrecerá a los usuarios.
     `GoalReminderScheduler`/`GoalReminderWorker` y `ReminderScheduler`/`ReminderWorker`
     (recordatorio diario).
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
-  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas), `NotesScreen`,
-    `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`, `MealPlannerScreen`, `StatsScreen`,
-    `components/` (tarjeta, editores, detalle de receta con páginas y fotos, subtareas,
-    adjuntos, ajustes, selector de colores y búsqueda global, diálogo de enfoque) y `theme/`
-    (paletas, paleta personalizada, modo oscuro, modo compacto y alto contraste).
+  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas/Guías),
+    `NotesScreen`, `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`,
+    `MealPlannerScreen`, `GuidesScreen`, `ForumScreen` (cuenta web y foro ListApp),
+    `StatsScreen`, `components/` (tarjeta, editores,
+    detalle de receta con páginas y fotos, subtareas, adjuntos, `DictationButton`
+    reutilizable, renderizador `MarkdownText`, ajustes, selector de colores y búsqueda
+    global, diálogo de enfoque) y `theme/` (paletas, paleta personalizada, modo oscuro,
+    modo compacto y alto contraste).
 - `app/src/main/res/layout/notification_*.xml` y `widget_*.xml`: layouts `RemoteViews`.
 - `app/src/main/res/xml/goals_widget_info.xml` y `file_paths.xml`: widget y `FileProvider`.
 
@@ -196,11 +222,14 @@ ofrecerá a los usuarios.
   viajan dentro del JSON de copia de seguridad.
 - La contraseña de una nota se guarda como hash salado y bloquea la visualización en la app;
   no cifra el contenido en disco.
-- **Voz y transcripción**: *Dictar y transcribir* usa `RecognizerIntent` del sistema (puede
-  requerir conexión o servicio de voz del dispositivo según el fabricante). *Grabar audio*
-  guarda un `.m4a` reproducible; su transcripción se puede pegar/editar manualmente. La
-  transcripción automática offline de un archivo de audio no se incluye para no añadir un
-  motor de reconocimiento pesado; se usa el servicio del sistema.
+- **Voz y transcripción**: los botones de micrófono (`DictationButton`) usan
+  `SpeechRecognizer` del sistema con resultados parciales en directo, pistas de vocabulario
+  y detección de idioma (español/inglés) en Android 14+. En Android 11+ el manifest declara
+  `<queries>` para `android.speech.RecognitionService`. Puede requerir conexión o servicio de
+  voz del dispositivo según el fabricante. *Grabar audio* guarda un `.m4a` reproducible; su
+  transcripción se puede pegar/editar manualmente. La transcripción automática offline de un
+  archivo de audio no se incluye para no añadir un motor de reconocimiento pesado; se usa el
+  servicio del sistema.
 - Markdown de Proyectos IA: botón de vista previa, copiar al portapapeles o guardar como `.md`.
   Las plantillas de estructura vinculadas al proyecto se incluyen al final del Markdown.
 - Las plantillas de estructura se pueden copiar al portapapeles para pegarlas directamente en
@@ -214,3 +243,8 @@ ofrecerá a los usuarios.
 - Las sugerencias de una receta se añaden desde su pestaña *Notas*; el botón *He cocinado esta
   receta* incrementa el contador y guarda la fecha de la última vez.
 - Para añadir el widget: mantén pulsado el escritorio → Widgets → ListApp.
+- **Cuenta web / foro ListApp**: la sesión usa la API key pública del proyecto Firebase del
+  portfolio (con cabecera `Referer` a `https://portfolio-maurosh.web.app/` por la restricción
+  de la key) y las reglas de Firestore. Los hilos creados desde la app nacen pendientes de
+  revisión; el admin los aprueba en `/secreto/ajustes` de la web. Para crear cuenta o pedir
+  aprobación hay que entrar en la web secreta (`/secreto/entrar`).

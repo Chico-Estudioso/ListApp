@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
@@ -86,6 +87,7 @@ import com.chicoestudioso.listapp.data.BackupJson
 import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.GoalViewModel
+import com.chicoestudioso.listapp.data.GuideViewModel
 import com.chicoestudioso.listapp.data.Note
 import com.chicoestudioso.listapp.data.NoteCheckItem
 import com.chicoestudioso.listapp.data.NoteColor
@@ -125,7 +127,8 @@ enum class MainTab(val label: String) {
     GOALS("Objetivos"),
     NOTES("Notas"),
     AI("Proyectos IA"),
-    RECIPES("Recetas")
+    RECIPES("Recetas"),
+    GUIDES("Guías")
 }
 
 @Composable
@@ -144,7 +147,8 @@ fun MainScreen(
     noteViewModel: NoteViewModel = viewModel(),
     aiProjectViewModel: AiProjectViewModel = viewModel(),
     aiTemplateViewModel: AiTemplateViewModel = viewModel(),
-    recipeViewModel: RecipeViewModel = viewModel()
+    recipeViewModel: RecipeViewModel = viewModel(),
+    guideViewModel: GuideViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
@@ -153,6 +157,7 @@ fun MainScreen(
     val aiProjects by aiProjectViewModel.projects.collectAsState()
     val aiTemplates by aiTemplateViewModel.templates.collectAsState()
     val recipes by recipeViewModel.recipes.collectAsState()
+    val guides by guideViewModel.guides.collectAsState()
     val mealPlan by recipeViewModel.mealPlan.collectAsState()
 
     var tab by rememberSaveable { mutableStateOf(MainTab.GOALS) }
@@ -167,12 +172,14 @@ fun MainScreen(
     var showThemePicker by remember { mutableStateOf(false) }
     var showFocusDialog by remember { mutableStateOf(false) }
     var showGlobalSearch by remember { mutableStateOf(false) }
+    var showForum by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Goal?>(null) }
     var subtasksGoalId by remember { mutableStateOf<String?>(null) }
     var pendingNoteId by remember { mutableStateOf<String?>(null) }
     var pendingProjectId by remember { mutableStateOf<String?>(null) }
     var pendingRecipeId by remember { mutableStateOf<String?>(null) }
+    var pendingGuideId by remember { mutableStateOf<String?>(null) }
     var autoUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
 
     val createNoteFromList: (String, List<String>) -> Unit = { title, items ->
@@ -228,7 +235,7 @@ fun MainScreen(
             val result = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { output ->
                     output.write(
-                        BackupJson.encode(goals, notes, aiProjects, aiTemplates, recipes, mealPlan)
+                        BackupJson.encode(goals, notes, aiProjects, aiTemplates, recipes, mealPlan, guides)
                             .toByteArray(Charsets.UTF_8)
                     )
                 } ?: error("Sin salida")
@@ -236,7 +243,7 @@ fun MainScreen(
             Toast.makeText(
                 context,
                 if (result.isSuccess) {
-                    "Copia exportada (objetivos, notas, proyectos, plantillas IA, recetas y menú)"
+                    "Copia exportada (objetivos, notas, proyectos, plantillas IA, recetas, menú y guías)"
                 } else {
                     "No se pudo exportar"
                 },
@@ -264,15 +271,18 @@ fun MainScreen(
                 imported.aiTemplates?.let { aiTemplateViewModel.replaceAll(it) }
                 imported.recipes?.let { recipeViewModel.replaceAll(it) }
                 imported.mealPlan?.let { recipeViewModel.replaceMealPlan(it) }
+                imported.guides?.let { guideViewModel.replaceAll(it) }
                 val templatesInfo = imported.aiTemplates?.let { "${it.size} plantillas" }
                     ?: "plantillas actuales conservadas"
                 val recipesInfo = imported.recipes?.let { "${it.size} recetas" }
                     ?: "recetas actuales conservadas"
                 val mealInfo = imported.mealPlan?.let { "${it.size} comidas planificadas" }
                     ?: "menú actual conservado"
+                val guidesInfo = imported.guides?.let { "${it.size} guías" }
+                    ?: "guías actuales conservadas"
                 Toast.makeText(
                     context,
-                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas, ${imported.aiProjects.size} proyectos IA, $templatesInfo, $recipesInfo y $mealInfo",
+                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas, ${imported.aiProjects.size} proyectos IA, $templatesInfo, $recipesInfo, $mealInfo y $guidesInfo",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -319,6 +329,11 @@ fun MainScreen(
         return
     }
 
+    if (showForum) {
+        ForumScreen(onBack = { showForum = false })
+        return
+    }
+
     Scaffold(
         containerColor = comic.paper,
         bottomBar = {
@@ -356,6 +371,13 @@ fun MainScreen(
                     onClick = { tab = MainTab.RECIPES },
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
                     label = { Text(MainTab.RECIPES.label) },
+                    colors = itemColors
+                )
+                NavigationBarItem(
+                    selected = tab == MainTab.GUIDES,
+                    onClick = { tab = MainTab.GUIDES },
+                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                    label = { Text(MainTab.GUIDES.label) },
                     colors = itemColors
                 )
             }
@@ -468,6 +490,16 @@ fun MainScreen(
                         onOpenRecipeHandled = { pendingRecipeId = null }
                     )
                 }
+
+                MainTab.GUIDES -> {
+                    GuidesScreen(
+                        viewModel = guideViewModel,
+                        onThemePicker = { showThemePicker = true },
+                        onSettings = { showSettings = true },
+                        pendingGuideId = pendingGuideId,
+                        onGuideHandled = { pendingGuideId = null }
+                    )
+                }
             }
         }
     }
@@ -514,6 +546,7 @@ fun MainScreen(
             notes = notes,
             projects = aiProjects,
             recipes = recipes,
+            guides = guides,
             onOpenGoal = { goal ->
                 showGlobalSearch = false
                 tab = MainTab.GOALS
@@ -534,6 +567,11 @@ fun MainScreen(
                 showGlobalSearch = false
                 tab = MainTab.RECIPES
                 pendingRecipeId = recipe.id
+            },
+            onOpenGuide = { guide ->
+                showGlobalSearch = false
+                tab = MainTab.GUIDES
+                pendingGuideId = guide.id
             },
             onDismiss = { showGlobalSearch = false }
         )
@@ -570,6 +608,10 @@ fun MainScreen(
             onImport = {
                 showSettings = false
                 importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            },
+            onOpenForum = {
+                showSettings = false
+                showForum = true
             },
             onDismiss = { showSettings = false }
         )

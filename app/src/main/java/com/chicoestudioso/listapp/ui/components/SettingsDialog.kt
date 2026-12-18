@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +49,7 @@ import com.chicoestudioso.listapp.backup.BackupManager
 import com.chicoestudioso.listapp.backup.BackupScheduler
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.CustomTheme
+import com.chicoestudioso.listapp.data.DictationLanguage
 import com.chicoestudioso.listapp.data.GoalRepository
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.notifications.ReminderScheduler
@@ -80,6 +82,7 @@ fun SettingsDialog(
     onAccessibilityChange: (Boolean, Boolean) -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
+    onOpenForum: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -98,6 +101,10 @@ fun SettingsDialog(
     var compactModeState by remember { mutableStateOf(compactMode) }
     var largeTextState by remember { mutableStateOf(largeText) }
     var highContrastState by remember { mutableStateOf(highContrast) }
+    var dictationLanguage by remember { mutableStateOf(AppSettings.dictationLanguage(context)) }
+    var dictationVocabulary by remember {
+        mutableStateOf(AppSettings.dictationVocabulary(context).joinToString("\n"))
+    }
     var autoBackupEnabled by remember { mutableStateOf(AppSettings.isAutoBackupEnabled(context)) }
     var lastBackupAt by remember { mutableStateOf(AppSettings.lastBackupAt(context)) }
     var widgetCategory by remember { mutableStateOf(AppSettings.widgetCategory(context)) }
@@ -106,6 +113,7 @@ fun SettingsDialog(
     var widgetMaxRows by remember { mutableIntStateOf(AppSettings.widgetMaxRows(context)) }
     var backupMessage by remember { mutableStateOf<String?>(null) }
     var showMarkdownConverter by remember { mutableStateOf(false) }
+    val webSession = remember { AppSettings.webSession(context) }
 
     val currentVersion = remember { AppUpdater.currentVersion(context) }
     var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
@@ -470,6 +478,45 @@ fun SettingsDialog(
                 )
 
                 Spacer(Modifier.height(16.dp))
+                Text("Dictado por voz", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Los micrófonos de los campos de texto usan el reconocimiento de voz del sistema con transcripción en directo, vocabulario con nombres propios y detección de español/inglés.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+                Spacer(Modifier.height(6.dp))
+                Text("Idioma del dictado", style = MaterialTheme.typography.bodyMedium, color = comic.muted)
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                ) {
+                    DictationLanguage.entries.forEach { option ->
+                        FilterChip(
+                            selected = dictationLanguage == option,
+                            onClick = { dictationLanguage = option },
+                            label = { Text(option.label) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = dictationVocabulary,
+                    onValueChange = { dictationVocabulary = it },
+                    label = { Text("Vocabulario personalizado") },
+                    placeholder = { Text("One Piece\nDragon Ball\nNombre propio...") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Escribe una palabra o nombre propio por línea para que el dictado lo reconozca mejor. Ya se incluyen términos frecuentes como One Piece y se corrigen variantes como «one pis».",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+
+                Spacer(Modifier.height(16.dp))
                 Text("Copia de seguridad", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -546,10 +593,30 @@ fun SettingsDialog(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Exportar guarda un JSON con objetivos, notas, proyectos y plantillas IA, recetas y menú semanal; importar reemplaza los datos actuales. Los adjuntos no se copian dentro del JSON; las plantillas vinculadas sí se incluyen en el Markdown exportado de cada proyecto.",
+                    "Exportar guarda un JSON con objetivos, notas, proyectos y plantillas IA, recetas, menú semanal y guías; importar reemplaza los datos actuales. Los adjuntos no se copian dentro del JSON; las plantillas vinculadas sí se incluyen en el Markdown exportado de cada proyecto.",
                     style = MaterialTheme.typography.bodySmall,
                     color = comic.muted
                 )
+
+                Spacer(Modifier.height(16.dp))
+                Text("Cuenta web y foro ListApp", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (webSession == null) {
+                        "Sin sesión iniciada. Entra con tu cuenta del portfolio para leer y escribir en el foro de la categoría ListApp."
+                    } else {
+                        "Sesión iniciada como ${webSession.email.ifBlank { "tu cuenta del portfolio" }}."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onOpenForum,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Abrir foro ListApp")
+                }
 
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -563,6 +630,8 @@ fun SettingsDialog(
             Button(onClick = {
                 AppSettings.setReminder(context, reminderEnabled, hour, minute)
                 ReminderScheduler.apply(context)
+                AppSettings.setDictationLanguage(context, dictationLanguage)
+                AppSettings.setDictationVocabulary(context, dictationVocabulary.lines())
                 onThemeChange(darkModeState, paletteState)
                 onCustomThemeChange(customThemeState)
                 onCompactModeChange(compactModeState)

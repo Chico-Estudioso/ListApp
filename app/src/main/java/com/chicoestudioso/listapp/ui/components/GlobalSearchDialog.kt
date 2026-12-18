@@ -32,21 +32,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.AiProject
 import com.chicoestudioso.listapp.data.Goal
+import com.chicoestudioso.listapp.data.Guide
 import com.chicoestudioso.listapp.data.Note
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 
-/** Buscador global que consulta a la vez objetivos, notas, proyectos IA y recetas. */
+/** Buscador global que consulta a la vez objetivos, notas, proyectos IA, recetas y guías. */
 @Composable
 fun GlobalSearchDialog(
     goals: List<Goal>,
     notes: List<Note>,
     projects: List<AiProject>,
     recipes: List<Recipe>,
+    guides: List<Guide>,
     onOpenGoal: (Goal) -> Unit,
     onOpenNote: (Note) -> Unit,
     onOpenProject: (AiProject) -> Unit,
     onOpenRecipe: (Recipe) -> Unit,
+    onOpenGuide: (Guide) -> Unit,
     onDismiss: () -> Unit
 ) {
     val comic = LocalComicColors.current
@@ -85,7 +88,17 @@ fun GlobalSearchDialog(
                 recipe.ingredients.any { it.lowercase().contains(text) }
         }
     }
-    val total = goalResults.size + noteResults.size + projectResults.size + recipeResults.size
+    val guideResults = remember(guides, text) {
+        if (text.isEmpty()) emptyList() else guides.filter { guide ->
+            guide.title.lowercase().contains(text) ||
+                guide.topic.lowercase().contains(text) ||
+                guide.summary.lowercase().contains(text) ||
+                guide.content.lowercase().contains(text) ||
+                guide.tags.any { it.lowercase().contains(text) }
+        }
+    }
+    val total = goalResults.size + noteResults.size + projectResults.size + recipeResults.size +
+        guideResults.size
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -101,7 +114,7 @@ fun GlobalSearchDialog(
                     value = query,
                     onValueChange = { query = it },
                     label = { Text("Buscar en todo ListApp") },
-                    placeholder = { Text("Objetivos, notas, proyectos, recetas...") },
+                    placeholder = { Text("Objetivos, notas, proyectos, recetas, guías...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -110,7 +123,7 @@ fun GlobalSearchDialog(
 
                 if (text.isEmpty()) {
                     Text(
-                        "Escribe para buscar a la vez en objetivos, notas, proyectos IA y recetas.",
+                        "Escribe para buscar a la vez en objetivos, notas, proyectos IA, recetas y guías.",
                         style = MaterialTheme.typography.bodySmall,
                         color = comic.muted
                     )
@@ -180,6 +193,20 @@ fun GlobalSearchDialog(
                                 onClick = {
                                     onDismiss()
                                     onOpenRecipe(recipe)
+                                }
+                            )
+                        }
+                    }
+                    if (guideResults.isNotEmpty()) {
+                        SearchSection("Guías (${guideResults.size})")
+                        guideResults.take(6).forEach { guide ->
+                            SearchResultRow(
+                                title = guide.title.ifBlank { "Guía sin título" },
+                                subtitle = "${guide.topic.ifBlank { "General" }} · ${guide.summary}"
+                                    .replace('\n', ' ').take(80),
+                                onClick = {
+                                    onDismiss()
+                                    onOpenGuide(guide)
                                 }
                             )
                         }

@@ -13,6 +13,8 @@ object AppSettings {
     private const val KEY_PALETTE = "palette"
     private const val KEY_LARGE_TEXT = "large_text"
     private const val KEY_HIGH_CONTRAST = "high_contrast"
+    private const val KEY_DICTATION_VOCABULARY = "dictation_vocabulary"
+    private const val KEY_DICTATION_LANGUAGE = "dictation_language"
     private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
     private const val KEY_CUSTOM_THEME = "custom_theme"
     private const val KEY_COMPACT_MODE = "compact_mode"
@@ -27,6 +29,11 @@ object AppSettings {
     private const val KEY_FOCUS_STARTED_AT = "focus_started_at"
     private const val KEY_FOCUS_TOTAL_SESSIONS = "focus_total_sessions"
     private const val KEY_FOCUS_TOTAL_MINUTES = "focus_total_minutes"
+    private const val KEY_WEB_ID_TOKEN = "web_id_token"
+    private const val KEY_WEB_REFRESH_TOKEN = "web_refresh_token"
+    private const val KEY_WEB_USER_ID = "web_user_id"
+    private const val KEY_WEB_EMAIL = "web_email"
+    private const val KEY_WEB_EXPIRES_AT = "web_expires_at"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -73,6 +80,34 @@ object AppSettings {
             .putBoolean(KEY_LARGE_TEXT, largeText)
             .putBoolean(KEY_HIGH_CONTRAST, highContrast)
             .apply()
+    }
+
+    fun dictationVocabulary(context: Context): List<String> {
+        val raw = prefs(context).getString(KEY_DICTATION_VOCABULARY, "") ?: ""
+        return raw.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+            .toList()
+    }
+
+    fun setDictationVocabulary(context: Context, words: List<String>) {
+        val clean = words
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+            .joinToString("\n")
+        prefs(context).edit().putString(KEY_DICTATION_VOCABULARY, clean).apply()
+    }
+
+    fun dictationLanguage(context: Context): DictationLanguage {
+        val name = prefs(context).getString(KEY_DICTATION_LANGUAGE, DictationLanguage.AUTO.name)
+            ?: DictationLanguage.AUTO.name
+        return runCatching { DictationLanguage.valueOf(name) }.getOrDefault(DictationLanguage.AUTO)
+    }
+
+    fun setDictationLanguage(context: Context, language: DictationLanguage) {
+        prefs(context).edit().putString(KEY_DICTATION_LANGUAGE, language.name).apply()
     }
 
     /** Tag de la última actualización que el usuario decidió posponer en el aviso de inicio. */
@@ -178,6 +213,43 @@ object AppSettings {
         prefs.edit()
             .putInt(KEY_FOCUS_TOTAL_SESSIONS, prefs.getInt(KEY_FOCUS_TOTAL_SESSIONS, 0) + 1)
             .putInt(KEY_FOCUS_TOTAL_MINUTES, prefs.getInt(KEY_FOCUS_TOTAL_MINUTES, 0) + minutes)
+            .apply()
+    }
+
+    /** Sesión de la cuenta web del portfolio (Firebase Auth REST), si hay alguna iniciada. */
+    fun webSession(context: Context): WebSession? {
+        val prefs = prefs(context)
+        val idToken = prefs.getString(KEY_WEB_ID_TOKEN, null) ?: return null
+        val refreshToken = prefs.getString(KEY_WEB_REFRESH_TOKEN, null) ?: return null
+        val userId = prefs.getString(KEY_WEB_USER_ID, null) ?: return null
+        val email = prefs.getString(KEY_WEB_EMAIL, "").orEmpty()
+        val expiresAt = prefs.getLong(KEY_WEB_EXPIRES_AT, 0L)
+        return WebSession(
+            idToken = idToken,
+            refreshToken = refreshToken,
+            userId = userId,
+            email = email,
+            expiresAtMillis = expiresAt
+        )
+    }
+
+    fun setWebSession(context: Context, session: WebSession) {
+        prefs(context).edit()
+            .putString(KEY_WEB_ID_TOKEN, session.idToken)
+            .putString(KEY_WEB_REFRESH_TOKEN, session.refreshToken)
+            .putString(KEY_WEB_USER_ID, session.userId)
+            .putString(KEY_WEB_EMAIL, session.email)
+            .putLong(KEY_WEB_EXPIRES_AT, session.expiresAtMillis)
+            .apply()
+    }
+
+    fun clearWebSession(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_WEB_ID_TOKEN)
+            .remove(KEY_WEB_REFRESH_TOKEN)
+            .remove(KEY_WEB_USER_ID)
+            .remove(KEY_WEB_EMAIL)
+            .remove(KEY_WEB_EXPIRES_AT)
             .apply()
     }
 }
