@@ -908,10 +908,11 @@ private fun NewThreadDialog(
     )
 }
 
-private fun memberStatusLabel(member: PortfolioMember): String = when (member.status) {
-    "active" -> "Aprobado"
-    "pending" -> "Pendiente de aprobación"
-    "banned" -> "Baneado"
+private fun memberStatusLabel(member: PortfolioMember): String = when {
+    member.isAdmin -> "Administrador"
+    member.status == "active" -> "Aprobado"
+    member.status == "pending" -> "Pendiente de aprobación"
+    member.status == "banned" -> "Baneado"
     else -> member.status
 }
 

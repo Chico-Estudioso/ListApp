@@ -51,6 +51,7 @@ import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.DictationLanguage
 import com.chicoestudioso.listapp.data.GoalRepository
+import com.chicoestudioso.listapp.data.PortfolioUiState
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.notifications.ReminderScheduler
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
@@ -83,6 +84,9 @@ fun SettingsDialog(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onOpenForum: () -> Unit,
+    portfolioState: PortfolioUiState,
+    onUploadListApp: () -> Unit,
+    onDownloadListApp: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -616,6 +620,73 @@ fun SettingsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Abrir foro ListApp")
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Sincronización con ListApp web",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Tu cuenta de ListApp es la misma del portfolio. Sube tu copia actual a la web o descarga la que tengas guardada allí; los adjuntos (fotos, audios y archivos) se quedan solo en el móvil.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+                val lastSyncText = portfolioState.lastSyncAt?.let { millis ->
+                    SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                        .format(Date(millis))
+                }
+                if (lastSyncText != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Última sincronización: $lastSyncText",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.muted
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onUploadListApp,
+                        enabled = !portfolioState.syncing && webSession != null,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (portfolioState.syncing) "Sincronizando…" else "Subir a la web")
+                    }
+                    OutlinedButton(
+                        onClick = onDownloadListApp,
+                        enabled = !portfolioState.syncing && webSession != null,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Descargar de la web")
+                    }
+                }
+                if (webSession == null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Inicia sesión con tu cuenta del portfolio para sincronizar.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.muted
+                    )
+                }
+                portfolioState.syncMessage?.let { message ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.muted
+                    )
+                }
+                portfolioState.syncError?.let { message ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
 
                 Spacer(Modifier.height(8.dp))

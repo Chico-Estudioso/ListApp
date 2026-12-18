@@ -27,9 +27,14 @@ data class PortfolioMember(
     val displayName: String,
     val email: String,
     val status: String,
-    val vip: Boolean
+    val vip: Boolean,
+    val role: String = "member"
 ) {
-    val isActive: Boolean get() = status == "active"
+    val isAdmin: Boolean get() = role == "admin"
+
+    // Igual que en la web y en las reglas de Firestore: el admin tiene acceso siempre,
+    // aunque su ficha de miembro falte o siga en pending.
+    val isActive: Boolean get() = isAdmin || status == "active"
 }
 
 /** Hilo de la categoría ListApp del foro del portfolio. */
@@ -85,6 +90,7 @@ object PortfolioApi {
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 20_000
     private const val TOKEN_SKEW_MS = 5 * 60 * 1000L
+    const val MAX_BACKUP_BYTES = 800_000
 
     private data class HttpResult(val code: Int, val body: String)
 
@@ -164,8 +170,19 @@ object PortfolioApi {
         session.expiresAtMillis <= System.currentTimeMillis() + TOKEN_SKEW_MS
 
     suspend fun fetchMember(session: WebSession): PortfolioMember = withContext(Dispatchers.IO) {
+        val role = tokenRole(session.idToken)
         val result = firestoreGet(session, "documents/members/${session.userId}")
         if (result.code == 404) {
+            if (role == "admin") {
+                return@withContext PortfolioMember(
+                    uid = session.userId,
+                    displayName = "",
+                    email = session.email,
+                    status = "active",
+                    vip = false,
+                    role = role
+                )
+            }
             throw PortfolioException(
                 "Tu cuenta no tiene ficha de miembro en el portfolio. " +
                     "Regístrate o pide que te aprueben desde la web."
@@ -175,12 +192,14 @@ object PortfolioApi {
         val json = parseJsonObject(result.body)
             ?: throw PortfolioException("La respuesta del portfolio no es válida.")
         val fields = json.optJSONObject("fields")
+        val storedStatus = parseString(fields, "status").ifBlank { "pending" }
         PortfolioMember(
             uid = session.userId,
             displayName = parseString(fields, "displayName"),
             email = parseString(fields, "email").ifBlank { session.email },
-            status = parseString(fields, "status").ifBlank { "pending" },
-            vip = parseBoolean(fields, "vip")
+            status = if (role == "admin") "active" else storedStatus,
+            vip = parseBoolean(fields, "vip"),
+            role = role
         )
     }
 
@@ -352,6 +371,47 @@ object PortfolioApi {
         ensureFirestoreOk(result, "No se pudo enviar la respuesta")
     }
 
+    /** Descarga la copia JSON de ListApp del usuario (`listapp/{uid}`). null si no existe. */
+    suspend fun downloadListAppBackup(session: WebSession): String? = withContext(Dispatchers.IO) {
+        val result = firestoreGet(session, "documents/listapp/${session.userId}")
+        if (result.code == 404) return@withContext null
+        ensureFirestoreOk(result, "No se pudo descargar la copia de ListApp")
+        val json = parseJsonObject(result.body) ?: return@withContext null
+        val fields = json.optJSONObject("fields") ?: return@withContext null
+        parseString(fields, "payload").ifBlank { null }
+    }
+
+    /** Sube la copia JSON de ListApp al documento `listapp/{uid}` del usuario. */
+    suspend fun uploadListAppBackup(
+        session: WebSession,
+        payload: String,
+        updatedAt: Long = System.currentTimeMillis()
+    ): Long = withContext(Dispatchers.IO) {
+        if (payload.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) {
+            throw PortfolioException(
+                "Los datos de ListApp ocupan demasiado para guardarlos en la web (máximo 800 KB)."
+            )
+        }
+        val fields = JSONObject()
+            .put("uid", stringValue(session.userId))
+            .put("payload", stringValue(payload))
+            .put("updatedAt", integerValue(updatedAt))
+            .put("updatedBy", stringValue(session.userId))
+        val write = JSONObject().put(
+            "update",
+            JSONObject()
+                .put(
+                    "name",
+                    "projects/$PROJECT_ID/databases/(default)/documents/listapp/${session.userId}"
+                )
+                .put("fields", fields)
+        )
+        val body = JSONObject().put("writes", JSONArray().put(write)).toString()
+        val result = firestorePost(session, "documents:commit", body)
+        ensureFirestoreOk(result, "No se pudo guardar la copia de ListApp en la web")
+        updatedAt
+    }
+
     private fun firestoreGet(session: WebSession, path: String): HttpResult =
         execute(
             method = "GET",
@@ -453,6 +513,13 @@ object PortfolioApi {
             (if (code != null) ": $code" else "") + ")."
     }
 
+    /** Rol del usuario a partir de los custom claims del ID token (`role`). */
+    private fun tokenRole(idToken: String): String = runCatching {
+        val payload = idToken.split('.').getOrNull(1) ?: return "member"
+        val json = JSONObject(String(java.util.Base64.getUrlDecoder().decode(payload), Charsets.UTF_8))
+        json.optString("role", "member").ifBlank { "member" }
+    }.getOrDefault("member")
+
     private fun parseJsonObject(body: String): JSONObject? =
         runCatching { JSONObject(body) }.getOrNull()
 
@@ -473,6 +540,9 @@ object PortfolioApi {
 
     private fun stringValue(value: String): JSONObject =
         JSONObject().put("stringValue", value)
+
+    private fun integerValue(value: Long): JSONObject =
+        JSONObject().put("integerValue", value.toString())
 
     private fun booleanValue(value: Boolean): JSONObject =
         JSONObject().put("booleanValue", value)

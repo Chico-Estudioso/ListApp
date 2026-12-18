@@ -1,10 +1,13 @@
 # Balance
 
 ## 2026-12-18
-- Versión actual: `versionCode 13`, `versionName 0.13.0` (release estable publicada con tag `v0.13.0` y APK firmado).
+- Versión actual: `versionCode 14`, `versionName 0.14.0` (release estable publicada con tag `v0.14.0` y APK firmado; la 0.13.0 queda en el historial).
 - Categorías de la app: Objetivos, Notas, Proyectos IA, Recetas y Guías.
 - Pestaña Guías: 5 guías semilla en Markdown (ConexionIA/WSL, compilar mods en Windows, Discord/Vencord, despliegue web con Firebase y mega-plantilla de brief para juegos de navegador), con vista renderizada, edición Markdown, creación e importación `.md`.
 - Categoría **ListApp** creada en el foro del portfolio web.
 - Cuenta web y foro ListApp integrados en la app (Firebase Auth/Firestore REST): login con la cuenta del portfolio, estado de aprobación, hilos publicados en Markdown, respuestas y creación de hilos pendientes de revisión. Acceso desde *Ajustes → Cuenta web y foro ListApp*.
-- Backup unificado: versión de formato 7 (incluye `mealPlan` y `guides`).
-- Verificación: `assembleDebug` correcto; `lintDebug` con 0 errores; contrato REST validado contra emuladores (pendiente prueba real con cuenta aprobada).
+- Backup unificado: versión de formato 7 (incluye `mealPlan` y `guides`); la copia automática diaria incluye ya las guías.
+- ListApp web en `/secreto/listapp` con objetivos, notas, recetas, menú semanal, proyectos/plantillas IA, guías y copia/sincronización; datos por usuario en `listapp/{uid}` (límite 800 KB UTF-8).
+- Sincronización manual app ↔ web desde *Ajustes → Cuenta web y foro ListApp*: subir y descargar copia JSON unificada; estado y última sincronización guardados en preferencias.
+- Cuenta admin tratada como activa en el login de ListApp (falso «pendiente de aprobación» corregido).
+- Verificación: `assembleDebug` correcto; `lintDebug` con 0 errores; contrato REST validado contra emuladores (pendiente prueba real con cuenta aprobada y prueba cruzada app/web).
