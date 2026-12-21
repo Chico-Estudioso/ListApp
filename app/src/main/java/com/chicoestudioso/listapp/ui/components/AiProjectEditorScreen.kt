@@ -81,6 +81,7 @@ import com.chicoestudioso.listapp.data.AiTranscript
 import com.chicoestudioso.listapp.data.NoteAttachment
 import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -323,7 +324,7 @@ fun AiProjectEditorScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -339,9 +340,9 @@ fun AiProjectEditorScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink,
-                    actionIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow),
+                    actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
                     IconButton(onClick = { exportMarkdown() }) {
@@ -493,7 +494,7 @@ fun AiProjectEditorScreen(
                             },
                             colors = CheckboxDefaults.colors(
                                 checkedColor = comic.green,
-                                checkmarkColor = Color.White,
+                                checkmarkColor = comic.onColor(comic.green),
                                 uncheckedColor = comic.ink
                             )
                         )
@@ -605,7 +606,7 @@ fun AiProjectEditorScreen(
                         },
                         colors = CheckboxDefaults.colors(
                             checkedColor = comic.green,
-                            checkmarkColor = Color.White,
+                            checkmarkColor = comic.onColor(comic.green),
                             uncheckedColor = comic.ink
                         )
                     )

@@ -3,8 +3,9 @@
 Aplicación Android para crear listas de objetivos y marcarlos como completados desde
 una **notificación desplegable con checkboxes**, un **widget de inicio** o la propia app.
 
-Estética informal tipo cómic: papel crema, tinta oscura y colores pop, con modo oscuro
-y 5 paletas seleccionables.
+Estética informal tipo cómic: papel con trama de puntos, tinta oscura, colores pop,
+tipografías propias (**Bangers** para titulares y **Nunito** para lectura) y sombras duras,
+con modo oscuro y 5 paletas seleccionables más una personalizada.
 
 ## Funcionalidades
 
@@ -24,6 +25,9 @@ y 5 paletas seleccionables.
   El botón **🎨** de la barra superior de cada pestaña principal abre un selector visual con
   muestras de color, cambio de modo oscuro y vista previa en directo. La paleta personalizada
   permite editar cada color (claro y oscuro) con selector HSV o código hexadecimal.
+- **Tipografía y estética cómic**: titulares con **Bangers** y textos con **Nunito** (fuentes
+  propias empaquetadas con licencia OFL), fondo de papel con trama halftone, tarjetas con
+  borde de tinta y sombra dura, y contraste adaptado a cada paleta y al modo oscuro.
 - **Modo enfoque / Pomodoro**: desde el menú de Objetivos se elige un objetivo y una duración
   (15/25/45/60 min); el temporizador sigue en segundo plano, avisa con notificación al terminar
   y registra las sesiones y minutos en estadísticas.
@@ -215,7 +219,10 @@ ofrecerá a los usuarios.
     detalle de receta con páginas y fotos, subtareas, adjuntos, `DictationButton`
     reutilizable, renderizador `MarkdownText`, ajustes, selector de colores y búsqueda
     global, diálogo de enfoque) y `theme/` (paletas, paleta personalizada, modo oscuro,
-    modo compacto y alto contraste).
+    modo compacto, alto contraste, tipografías Bangers/Nunito, esquema Material3 completo,
+    fondo halftone y sombras duras de cómic en `ComicModifiers.kt`).
+- `app/src/main/res/font/`: `bangers_regular.ttf` y `nunito_variable.ttf` (licencias OFL en
+  `docs/licenses/`).
 - `app/src/main/res/layout/notification_*.xml` y `widget_*.xml`: layouts `RemoteViews`.
 - `app/src/main/res/xml/goals_widget_info.xml` y `file_paths.xml`: widget y `FileProvider`.
 

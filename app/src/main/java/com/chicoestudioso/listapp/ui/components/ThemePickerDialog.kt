@@ -61,6 +61,7 @@ import com.chicoestudioso.listapp.data.toHexRgb
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.comicColorsFor
+import com.chicoestudioso.listapp.ui.theme.onColor
 
 /** Botón rápido para abrir el selector de colores y tema desde la barra superior. */
 @Composable
@@ -242,9 +243,9 @@ fun ThemePickerDialog(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PreviewChip("Hecho", live.green, Color.White)
-                        PreviewChip("Prioridad", live.pink, Color.White)
-                        PreviewChip("Nota", live.yellow, live.ink)
+                        PreviewChip("Hecho", live.green, live.onColor(live.green))
+                        PreviewChip("Prioridad", live.pink, live.onColor(live.pink))
+                        PreviewChip("Nota", live.yellow, live.onColor(live.yellow))
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -385,9 +386,9 @@ fun CustomThemeEditorDialog(
                     )
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PreviewChip("Hecho", preview.green, Color.White)
-                        PreviewChip("Acento", preview.yellow, preview.ink)
-                        PreviewChip("Nota", preview.pink, Color.White)
+                        PreviewChip("Hecho", preview.green, preview.onColor(preview.green))
+                        PreviewChip("Acento", preview.yellow, preview.onColor(preview.yellow))
+                        PreviewChip("Nota", preview.pink, preview.onColor(preview.pink))
                     }
                 }
                 Spacer(Modifier.height(10.dp))

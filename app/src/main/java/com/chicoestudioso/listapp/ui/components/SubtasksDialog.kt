@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
 
 @Composable
 fun SubtasksDialog(
@@ -78,7 +79,7 @@ fun SubtasksDialog(
                                 },
                                 colors = CheckboxDefaults.colors(
                                     checkedColor = comic.green,
-                                    checkmarkColor = Color.White,
+                                    checkmarkColor = comic.onColor(comic.green),
                                     uncheckedColor = comic.ink
                                 )
                             )

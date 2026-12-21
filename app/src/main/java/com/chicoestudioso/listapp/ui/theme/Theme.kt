@@ -1,5 +1,7 @@
 package com.chicoestudioso.listapp.ui.theme
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -10,14 +12,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import com.chicoestudioso.listapp.data.CustomTheme
-import com.chicoestudioso.listapp.data.DefaultCustomTheme
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chicoestudioso.listapp.R
+import com.chicoestudioso.listapp.data.CustomTheme
+import com.chicoestudioso.listapp.data.DefaultCustomTheme
 
 enum class ComicPalette(val label: String) {
     CLASSIC("Clásico"),
@@ -46,9 +57,9 @@ data class ComicColors(
 
 private val ClassicLight = ComicColors(
     ink = Color(0xFF1B1B2F), paper = Color(0xFFFFF8E7), yellow = Color(0xFFFFC93C),
-    pink = Color(0xFFFF5D8F), blue = Color(0xFF3D5AFE), green = Color(0xFF2EC4B6),
+    pink = Color(0xFFFF4D86), blue = Color(0xFF3D5AFE), green = Color(0xFF19BFAE),
     orange = Color(0xFFFF7A00), purple = Color(0xFF9B5DE5), danger = Color(0xFFD7263D),
-    card = Color(0xFFFFFFFF), cardCompleted = Color(0xFFF1F1F4), muted = Color(0xFF6B6B80),
+    card = Color(0xFFFFFFFF), cardCompleted = Color(0xFFF1F1F4), muted = Color(0xFF5C5C74),
     isDark = false
 )
 
@@ -64,7 +75,7 @@ private val NeonLight = ComicColors(
     ink = Color(0xFF140A2E), paper = Color(0xFFF2F0FF), yellow = Color(0xFFE6FF00),
     pink = Color(0xFFFF2ECC), blue = Color(0xFF00C2FF), green = Color(0xFF39E75F),
     orange = Color(0xFFFF7A00), purple = Color(0xFFB026FF), danger = Color(0xFFFF1744),
-    card = Color(0xFFFFFFFF), cardCompleted = Color(0xFFE8E5F5), muted = Color(0xFF6E6A85),
+    card = Color(0xFFFFFFFF), cardCompleted = Color(0xFFE8E5F5), muted = Color(0xFF5F5B78),
     isDark = false
 )
 
@@ -77,10 +88,10 @@ private val NeonDark = ComicColors(
 )
 
 private val PastelLight = ComicColors(
-    ink = Color(0xFF3B3A4A), paper = Color(0xFFFFF9FB), yellow = Color(0xFFFFE29A),
-    pink = Color(0xFFFFB3C7), blue = Color(0xFFA9C7FF), green = Color(0xFFA8E6CF),
-    orange = Color(0xFFFFC59A), purple = Color(0xFFD8B4FE), danger = Color(0xFFEF6F7A),
-    card = Color(0xFFFFFFFF), cardCompleted = Color(0xFFF3EEF6), muted = Color(0xFF8A879B),
+    ink = Color(0xFF343242), paper = Color(0xFFFFF7FA), yellow = Color(0xFFFFD76E),
+    pink = Color(0xFFFF8FB2), blue = Color(0xFF7FA8FF), green = Color(0xFF74D9BD),
+    orange = Color(0xFFFFAE76), purple = Color(0xFFC99BFF), danger = Color(0xFFE55668),
+    card = Color(0xFFFFFFFF), cardCompleted = Color(0xFFF3EEF6), muted = Color(0xFF77748A),
     isDark = false
 )
 
@@ -165,41 +176,216 @@ val LocalComicColors = staticCompositionLocalOf { ClassicLight }
 /** Si está activo, las pantallas usan una interfaz más compacta y sobria. */
 val LocalCompactMode = compositionLocalOf { false }
 
+/** Tinta oscura fija para texto sobre colores muy claros (independiente del modo oscuro). */
+private val DarkOnBright = Color(0xFF16162A)
+
+private fun readableOn(color: Color): Color =
+    if (color.luminance() > 0.2f) DarkOnBright else Color.White
+
+/** Texto o icono legible sobre un color de la paleta (accesos rápidos, botones, chips...). */
+fun ComicColors.onColor(background: Color): Color = readableOn(background)
+
+private fun tint(color: Color, base: Color, fraction: Float): Color =
+    lerp(base, color, fraction)
+
+/** Tipografía de cómic: Bangers para titulares y Nunito para lectura. */
+val ComicDisplayFont = FontFamily(
+    Font(R.font.bangers_regular, FontWeight.Normal)
+)
+
+@OptIn(ExperimentalTextApi::class)
+private fun nunito(weight: Int) = Font(
+    resId = R.font.nunito_variable,
+    weight = when (weight) {
+        400 -> FontWeight.Normal
+        600 -> FontWeight.SemiBold
+        700 -> FontWeight.Bold
+        else -> FontWeight.ExtraBold
+    },
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight))
+)
+
+val ComicBodyFont = FontFamily(
+    nunito(400),
+    nunito(600),
+    nunito(700),
+    nunito(800)
+)
+
 private val ComicTypography = Typography(
+    displayLarge = TextStyle(
+        fontFamily = ComicDisplayFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 44.sp,
+        lineHeight = 46.sp,
+        letterSpacing = 0.6.sp
+    ),
+    displayMedium = TextStyle(
+        fontFamily = ComicDisplayFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 38.sp,
+        lineHeight = 40.sp,
+        letterSpacing = 0.5.sp
+    ),
     displaySmall = TextStyle(
-        fontFamily = FontFamily.Cursive,
-        fontWeight = FontWeight.Black,
+        fontFamily = ComicDisplayFont,
+        fontWeight = FontWeight.Normal,
         fontSize = 34.sp,
-        lineHeight = 38.sp
+        lineHeight = 36.sp,
+        letterSpacing = 0.5.sp
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = ComicDisplayFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 32.sp,
+        lineHeight = 34.sp,
+        letterSpacing = 0.5.sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Cursive,
-        fontWeight = FontWeight.Bold,
-        fontSize = 26.sp
+        fontFamily = ComicDisplayFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 27.sp,
+        lineHeight = 29.sp,
+        letterSpacing = 0.4.sp
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = ComicDisplayFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 23.sp,
+        lineHeight = 25.sp,
+        letterSpacing = 0.4.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.Cursive,
-        fontWeight = FontWeight.Bold,
-        fontSize = 23.sp
+        fontFamily = ComicDisplayFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 25.sp,
+        lineHeight = 27.sp,
+        letterSpacing = 0.4.sp
     ),
     titleMedium = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 17.sp
+        fontFamily = ComicBodyFont,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 17.sp,
+        lineHeight = 22.sp
     ),
-    bodyLarge = TextStyle(fontSize = 16.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp),
-    bodySmall = TextStyle(fontSize = 12.sp),
-    labelLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 14.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp)
+    titleSmall = TextStyle(
+        fontFamily = ComicBodyFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = ComicBodyFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 22.sp
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = ComicBodyFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    ),
+    bodySmall = TextStyle(
+        fontFamily = ComicBodyFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.5.sp,
+        lineHeight = 17.sp
+    ),
+    labelLarge = TextStyle(
+        fontFamily = ComicBodyFont,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 14.sp,
+        lineHeight = 18.sp
+    ),
+    labelMedium = TextStyle(
+        fontFamily = ComicBodyFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 12.5.sp,
+        lineHeight = 16.sp
+    ),
+    labelSmall = TextStyle(
+        fontFamily = ComicBodyFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp
+    )
 )
 
 private val ComicShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(32.dp)
 )
+
+private fun comicColorScheme(comic: ComicColors, darkMode: Boolean) = run {
+    val primary = comic.blue
+    val secondary = comic.pink
+    val tertiary = comic.green
+    val base = if (darkMode) darkColorScheme() else lightColorScheme()
+    base.copy(
+        primary = primary,
+        onPrimary = readableOn(primary),
+        primaryContainer = comic.yellow,
+        onPrimaryContainer = readableOn(comic.yellow),
+        inversePrimary = comic.yellow,
+        secondary = secondary,
+        onSecondary = readableOn(secondary),
+        secondaryContainer = tint(secondary, comic.card, 0.22f),
+        onSecondaryContainer = comic.ink,
+        tertiary = tertiary,
+        onTertiary = readableOn(tertiary),
+        tertiaryContainer = tint(tertiary, comic.card, 0.22f),
+        onTertiaryContainer = comic.ink,
+        background = comic.paper,
+        onBackground = comic.ink,
+        surface = comic.card,
+        onSurface = comic.ink,
+        surfaceVariant = comic.cardCompleted,
+        onSurfaceVariant = if (darkMode) comic.ink else comic.muted,
+        surfaceTint = Color.Transparent,
+        inverseSurface = comic.ink,
+        inverseOnSurface = comic.paper,
+        error = comic.danger,
+        onError = readableOn(comic.danger),
+        errorContainer = tint(comic.danger, comic.card, 0.18f),
+        onErrorContainer = comic.ink,
+        outline = comic.ink,
+        outlineVariant = comic.muted.copy(alpha = 0.45f),
+        scrim = Color.Black,
+        surfaceBright = comic.card,
+        surfaceDim = comic.cardCompleted,
+        surfaceContainerLowest = comic.card,
+        surfaceContainerLow = comic.card,
+        surfaceContainer = comic.card,
+        surfaceContainerHigh = comic.card,
+        surfaceContainerHighest = comic.card
+    )
+}
+
+/**
+ * Fondo de papel de cómic con trama de puntos (halftone) muy suave.
+ * Se aplica en la raíz del tema y las pantallas dejan ver el fondo con `Color.Transparent`.
+ */
+fun Modifier.comicPaper(comic: ComicColors): Modifier = drawBehind {
+    drawRect(comic.paper)
+    val step = 16.dp.toPx()
+    val radius = 1.45.dp.toPx()
+    val dotColor = comic.ink.copy(alpha = if (comic.isDark) 0.07f else 0.055f)
+    var row = 0
+    var y = 0f
+    while (y < size.height + step) {
+        var x = if (row % 2 == 0) 0f else step / 2f
+        while (x < size.width + step) {
+            drawCircle(dotColor, radius, Offset(x, y))
+            x += step
+        }
+        y += step * 0.68f
+        row++
+    }
+}
 
 @Composable
 fun ListAppTheme(
@@ -211,42 +397,7 @@ fun ListAppTheme(
     content: @Composable () -> Unit
 ) {
     val comic = comicColorsFor(palette, darkMode, highContrast, customTheme)
-
-    val colorScheme = if (darkMode) {
-        darkColorScheme(
-            primary = comic.blue,
-            onPrimary = Color.White,
-            secondary = comic.pink,
-            onSecondary = Color.White,
-            tertiary = comic.green,
-            onTertiary = Color.White,
-            background = comic.paper,
-            onBackground = comic.ink,
-            surface = comic.card,
-            onSurface = comic.ink,
-            surfaceVariant = comic.cardCompleted,
-            onSurfaceVariant = comic.ink,
-            outline = comic.ink,
-            error = comic.danger
-        )
-    } else {
-        lightColorScheme(
-            primary = comic.blue,
-            onPrimary = Color.White,
-            secondary = comic.pink,
-            onSecondary = Color.White,
-            tertiary = comic.green,
-            onTertiary = Color.White,
-            background = comic.paper,
-            onBackground = comic.ink,
-            surface = comic.card,
-            onSurface = comic.ink,
-            surfaceVariant = comic.cardCompleted,
-            onSurfaceVariant = comic.ink,
-            outline = comic.ink,
-            error = comic.danger
-        )
-    }
+    val colorScheme = comicColorScheme(comic, darkMode)
 
     CompositionLocalProvider(
         LocalComicColors provides comic,
@@ -255,8 +406,11 @@ fun ListAppTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = ComicTypography,
-            shapes = ComicShapes,
-            content = content
-        )
+            shapes = ComicShapes
+        ) {
+            Box(Modifier.fillMaxSize().comicPaper(comic)) {
+                content()
+            }
+        }
     }
 }

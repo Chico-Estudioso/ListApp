@@ -74,6 +74,7 @@ import com.chicoestudioso.listapp.data.NoteAttachment
 import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -116,7 +117,7 @@ fun RecipeDetailScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(recipe.title.ifBlank { "Receta" }, style = MaterialTheme.typography.titleLarge) },
@@ -127,9 +128,9 @@ fun RecipeDetailScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink,
-                    actionIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow),
+                    actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
                     IconButton(onClick = onToggleFavorite) {
@@ -450,7 +451,7 @@ private fun RecipeShoppingPage(
                     },
                     colors = CheckboxDefaults.colors(
                         checkedColor = comic.green,
-                        checkmarkColor = Color.White,
+                        checkmarkColor = comic.onColor(comic.green),
                         uncheckedColor = comic.ink
                     )
                 )

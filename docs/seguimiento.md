@@ -1,5 +1,22 @@
 # Seguimiento
 
+## 2026-12-21
+
+### Hecho
+- Renovada la estética cómic de la app para corregir la letra borrosa y los colores Material3 que se filtraban en diálogos, menús y campos:
+  - Tipografías propias empaquetadas en `res/font/`: **Bangers** para titulares (`display*`, `headline*`, `titleLarge`) y **Nunito** variable con pesos para cuerpo y controles (`titleMedium` en adelante); licencias OFL en `docs/licenses/`. Se elimina `FontFamily.Cursive`.
+  - `Theme.kt`: esquema Material3 completo derivado de `ComicColors` (`primary/secondary/tertiary` y contenedores, `surfaceContainer*`, `inverseSurface`, `error*`, `outline*`, `scrim`, `surfaceTint` transparente); helper `ComicColors.onColor(color)` para texto/iconos legibles sobre colores de la paleta (barras, chips, FAB, checkboxes).
+  - Fondo de papel con trama de puntos halftone (`Modifier.comicPaper`) en la raíz del tema; las 13 pantallas con `Scaffold` usan `containerColor = Color.Transparent` para dejar verlo.
+  - Sombras duras de cómic (`Modifier.comicShadow`) y bordes más gruesos en las tarjetas principales (objetivos, notas, proyectos, plantillas, guías, recetas, estadísticas, menú semanal, foro y tarjeta de progreso), con elevación Material a 0; líneas de tinta en las barras superior e inferior.
+  - `MainActivity`: iconos de barras del sistema ajustados con `WindowCompat` (barra de estado con iconos oscuros sobre la barra amarilla; navegación según `darkMode`).
+  - Verificado en emulador con capturas en modo claro y oscuro (paletas Clásico y Neón), selector de tema, editor de objetivo, tarjeta y ajustes.
+- **Release 0.15.0**: `versionCode 15`, `versionName 0.15.0`, APK release firmado con el keystore de siempre y release estable con `app-release.apk` adjunto.
+
+### Pendiente
+- Probar el login y el foro reales en producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
+- Comprobar en dos dispositivos (navegador + app) que subir desde la app y descargar en la web (y al revés) deja los datos iguales; los adjuntos no viajan en la copia.
+- Comprobar desde la app instalada que el aviso de actualización detecta la 0.15.0.
+
 ## 2026-12-18
 
 ### Hecho

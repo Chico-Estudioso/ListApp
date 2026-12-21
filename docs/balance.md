@@ -1,5 +1,11 @@
 # Balance
 
+## 2026-12-21
+- Versión actual: `versionCode 15`, `versionName 0.15.0` (release estable publicada con tag `v0.15.0` y APK firmado; la 0.14.0 queda en el historial).
+- Estética cómic renovada: titulares **Bangers** y cuerpo **Nunito** (fuentes propias OFL en `docs/licenses/`), esquema Material3 completo derivado de las paletas, fondo de papel halftone, tarjetas con borde de tinta y sombra dura, y textos/iconos con contraste calculado (`onColor`).
+- Barras del sistema legibles en claro y oscuro; 13 pantallas con `Scaffold` transparente para mostrar el fondo de cómic.
+- Verificación: `assembleDebug` correcto; `lintDebug` con 0 errores; capturas revisadas en emulador (claro/oscuro, selector de tema, editor, tarjeta y ajustes).
+
 ## 2026-12-18
 - Versión actual: `versionCode 14`, `versionName 0.14.0` (release estable publicada con tag `v0.14.0` y APK firmado; la 0.13.0 queda en el historial).
 - Categorías de la app: Objetivos, Notas, Proyectos IA, Recetas y Guías.

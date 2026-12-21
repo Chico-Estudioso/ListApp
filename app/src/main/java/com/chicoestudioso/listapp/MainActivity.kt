@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.GoalViewModel
@@ -45,6 +47,14 @@ class MainActivity : ComponentActivity() {
             var highContrast by remember { mutableStateOf(AppSettings.isHighContrast(context)) }
             var customTheme by remember { mutableStateOf(AppSettings.customTheme(context)) }
             var compactMode by remember { mutableStateOf(AppSettings.isCompactMode(context)) }
+
+            // La barra superior siempre es amarilla de cómic (iconos oscuros); la de navegación
+            // sigue el modo claro/oscuro elegido en la app.
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightStatusBars = true
+                controller.isAppearanceLightNavigationBars = !darkMode
+            }
 
             val baseDensity = LocalDensity.current
             val scaledDensity = Density(
