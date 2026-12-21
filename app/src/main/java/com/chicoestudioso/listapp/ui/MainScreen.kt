@@ -70,6 +70,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -108,7 +110,9 @@ import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.components.UpdateAvailableDialog
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.LocalCompactMode
+import com.chicoestudioso.listapp.ui.theme.comicShadow
 import com.chicoestudioso.listapp.updates.AppUpdater
 import com.chicoestudioso.listapp.updates.UpdateInfo
 
@@ -351,11 +355,22 @@ fun MainScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar(containerColor = comic.card) {
+            NavigationBar(
+                modifier = Modifier.drawBehind {
+                    drawLine(
+                        color = comic.ink,
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, 0f),
+                        strokeWidth = 2.5.dp.toPx()
+                    )
+                },
+                containerColor = comic.card
+            ) {
                 val itemColors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = comic.ink,
+                    selectedIconColor = comic.onColor(comic.yellow),
                     selectedTextColor = comic.ink,
                     indicatorColor = comic.yellow,
                     unselectedIconColor = comic.muted,
@@ -407,7 +422,7 @@ fun MainScreen(
             when (tab) {
                 MainTab.GOALS -> {
                     Scaffold(
-                        containerColor = comic.paper,
+                        containerColor = Color.Transparent,
                         topBar = {
                             ComicTopBar(
                                 onNotify = { NotificationHelper.showGoalsNotification(context, goals) },
@@ -425,8 +440,15 @@ fun MainScreen(
                                     editing = null
                                     showEditor = true
                                 },
+                                modifier = Modifier.comicShadow(
+                                    comic.ink,
+                                    androidx.compose.foundation.shape.CircleShape,
+                                    3.dp,
+                                    3.dp
+                                ),
+                                shape = androidx.compose.foundation.shape.CircleShape,
                                 containerColor = comic.pink,
-                                contentColor = Color.White
+                                contentColor = comic.onColor(comic.pink)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = "Añadir objetivo")
                             }
@@ -721,10 +743,18 @@ private fun ComicTopBar(
 
     TopAppBar(
         title = { Text("Mis Objetivos", style = MaterialTheme.typography.titleLarge) },
+        modifier = Modifier.drawBehind {
+            drawLine(
+                color = comic.ink,
+                start = Offset(0f, size.height),
+                end = Offset(size.width, size.height),
+                strokeWidth = 2.5.dp.toPx()
+            )
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = comic.yellow,
-            titleContentColor = comic.ink,
-            actionIconContentColor = comic.ink
+            titleContentColor = comic.onColor(comic.yellow),
+            actionIconContentColor = comic.onColor(comic.yellow)
         ),
         actions = {
             IconButton(onClick = onGlobalSearch) {
@@ -780,11 +810,12 @@ private fun StatsCard(goals: List<Goal>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .comicShadow(comic.ink, RoundedCornerShape(22.dp), 4.dp, 4.dp),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = comic.card),
-        border = BorderStroke(2.dp, comic.ink),
-        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        border = BorderStroke(2.5.dp, comic.ink),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

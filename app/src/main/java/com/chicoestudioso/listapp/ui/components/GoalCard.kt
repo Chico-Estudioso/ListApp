@@ -54,6 +54,8 @@ import com.chicoestudioso.listapp.data.Recurrence
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalCompactMode
+import com.chicoestudioso.listapp.ui.theme.comicShadow
+import com.chicoestudioso.listapp.ui.theme.onColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -86,15 +88,19 @@ fun GoalCard(
         Priority.LOW -> "BAJA"
     }
     val overdue = goal.isOverdue()
+    val shape = RoundedCornerShape(if (compact) 14.dp else 20.dp)
+    val shadowOffset = if (compact) 2.dp else 4.dp
 
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (compact) 14.dp else 20.dp),
-        border = BorderStroke(if (compact) 1.dp else 2.dp, comic.ink),
+        modifier = modifier
+            .fillMaxWidth()
+            .comicShadow(comic.ink, shape, shadowOffset, shadowOffset),
+        shape = shape,
+        border = BorderStroke(if (compact) 1.5.dp else 2.5.dp, comic.ink),
         colors = CardDefaults.cardColors(
             containerColor = if (goal.completed) comic.cardCompleted else comic.card
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (compact) 1.dp else 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -121,7 +127,7 @@ fun GoalCard(
                 },
                 colors = CheckboxDefaults.colors(
                     checkedColor = comic.green,
-                    checkmarkColor = Color.White,
+                    checkmarkColor = comic.onColor(comic.green),
                     uncheckedColor = comic.ink
                 )
             )

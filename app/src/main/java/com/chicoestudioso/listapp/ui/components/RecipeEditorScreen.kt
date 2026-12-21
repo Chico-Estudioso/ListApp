@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +51,7 @@ import com.chicoestudioso.listapp.data.NoteAttachment
 import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,7 +149,7 @@ fun RecipeEditorScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -163,9 +165,9 @@ fun RecipeEditorScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink,
-                    actionIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow),
+                    actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
                     IconButton(onClick = { save() }) {

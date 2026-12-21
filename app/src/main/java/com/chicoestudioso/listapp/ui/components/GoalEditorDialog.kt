@@ -51,6 +51,7 @@ import com.chicoestudioso.listapp.data.Recurrence
 import com.chicoestudioso.listapp.data.SubTask
 import com.chicoestudioso.listapp.data.periodEnd
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -264,7 +265,7 @@ fun GoalEditorDialog(
                             },
                             colors = CheckboxDefaults.colors(
                                 checkedColor = comic.green,
-                                checkmarkColor = Color.White,
+                                checkmarkColor = comic.onColor(comic.green),
                                 uncheckedColor = comic.ink
                             )
                         )

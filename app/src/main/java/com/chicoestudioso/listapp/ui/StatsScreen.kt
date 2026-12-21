@@ -47,6 +47,8 @@ import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.data.Recurrence
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
+import com.chicoestudioso.listapp.ui.theme.comicShadow
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -109,7 +111,7 @@ fun StatsScreen(
     val unlockedAchievements = achievements.count { it.unlocked }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Estadísticas", style = MaterialTheme.typography.titleLarge) },
@@ -120,8 +122,8 @@ fun StatsScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow)
                 )
             )
         }
@@ -388,11 +390,13 @@ private fun SectionCard(
     content: @Composable () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .comicShadow(comic.ink, RoundedCornerShape(22.dp), 4.dp, 4.dp),
         shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(2.dp, comic.ink),
+        border = BorderStroke(2.5.dp, comic.ink),
         colors = CardDefaults.cardColors(containerColor = comic.card),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = comic.ink)

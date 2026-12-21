@@ -65,6 +65,8 @@ import com.chicoestudioso.listapp.data.AiStructureTemplate
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.ui.components.DictationButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
+import com.chicoestudioso.listapp.ui.theme.comicShadow
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,7 +101,7 @@ fun AiTemplatesScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Plantillas de estructura", style = MaterialTheme.typography.titleLarge) },
@@ -110,9 +112,9 @@ fun AiTemplatesScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink,
-                    actionIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow),
+                    actionIconContentColor = comic.onColor(comic.yellow)
                 )
             )
         },
@@ -123,7 +125,7 @@ fun AiTemplatesScreen(
                     editorVisible = true
                 },
                 containerColor = comic.pink,
-                contentColor = Color.White
+                contentColor = comic.onColor(comic.pink)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Añadir plantilla de estructura")
             }
@@ -220,11 +222,13 @@ private fun TemplateCard(
 ) {
     val comic = LocalComicColors.current
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .comicShadow(comic.ink, RoundedCornerShape(20.dp), 4.dp, 4.dp),
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(2.dp, comic.ink),
+        border = BorderStroke(2.5.dp, comic.ink),
         colors = CardDefaults.cardColors(containerColor = comic.card),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
@@ -294,7 +298,7 @@ private fun AiTemplateEditorScreen(
     var showError by remember(template?.id) { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -310,9 +314,9 @@ private fun AiTemplateEditorScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink,
-                    actionIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow),
+                    actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
                     IconButton(onClick = {

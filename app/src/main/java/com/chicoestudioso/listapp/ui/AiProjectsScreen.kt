@@ -66,6 +66,8 @@ import com.chicoestudioso.listapp.ui.components.LinkifiedText
 import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
+import com.chicoestudioso.listapp.ui.theme.comicShadow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -162,14 +164,14 @@ fun AiProjectsScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Proyectos IA", style = MaterialTheme.typography.titleLarge) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    actionIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
                     IconButton(onClick = onGlobalSearch) {
@@ -197,7 +199,7 @@ fun AiProjectsScreen(
                     editorVisible = true
                 },
                 containerColor = comic.pink,
-                contentColor = Color.White
+                contentColor = comic.onColor(comic.pink)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Añadir proyecto IA")
             }
@@ -294,11 +296,12 @@ private fun AiProjectCard(project: AiProject, onClick: () -> Unit) {
             .semantics(mergeDescendants = true) {
                 contentDescription = summary
                 stateDescription = project.status.label
-            },
+            }
+            .comicShadow(comic.ink, RoundedCornerShape(20.dp), 4.dp, 4.dp),
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(2.dp, comic.ink),
+        border = BorderStroke(2.5.dp, comic.ink),
         colors = CardDefaults.cardColors(containerColor = comic.card),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

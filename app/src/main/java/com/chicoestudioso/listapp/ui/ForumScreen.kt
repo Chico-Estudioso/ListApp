@@ -55,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -75,6 +76,8 @@ import com.chicoestudioso.listapp.ui.components.DictationButton
 import com.chicoestudioso.listapp.ui.components.LinkifiedText
 import com.chicoestudioso.listapp.ui.components.MarkdownText
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
+import com.chicoestudioso.listapp.ui.theme.comicShadow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -122,7 +125,7 @@ fun ForumScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Foro ListApp", style = MaterialTheme.typography.titleLarge) },
@@ -146,9 +149,9 @@ fun ForumScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink,
-                    actionIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow),
+                    actionIconContentColor = comic.onColor(comic.yellow)
                 )
             )
         }
@@ -445,11 +448,13 @@ private fun ThreadCard(
     val comic = LocalComicColors.current
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .comicShadow(comic.ink, RoundedCornerShape(20.dp), 4.dp, 4.dp),
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(2.dp, comic.ink),
+        border = BorderStroke(2.5.dp, comic.ink),
         colors = CardDefaults.cardColors(containerColor = comic.card),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -572,7 +577,7 @@ private fun ThreadDetailScreen(
     LaunchedEffect(thread.slug) { reloadComments() }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Hilo del foro", style = MaterialTheme.typography.titleLarge) },
@@ -586,8 +591,8 @@ private fun ThreadDetailScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow)
                 )
             )
         }

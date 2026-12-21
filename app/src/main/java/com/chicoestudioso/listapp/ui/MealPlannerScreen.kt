@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +53,8 @@ import com.chicoestudioso.listapp.data.MealPlanDates
 import com.chicoestudioso.listapp.data.MealPlanEntry
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
+import com.chicoestudioso.listapp.ui.theme.comicShadow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,7 +84,7 @@ fun MealPlannerScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Menú semanal", style = MaterialTheme.typography.titleLarge) },
@@ -92,8 +95,8 @@ fun MealPlannerScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow)
                 )
             )
         }
@@ -113,11 +116,13 @@ fun MealPlannerScreen(
             )
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .comicShadow(comic.ink, RoundedCornerShape(20.dp), 4.dp, 4.dp),
                 shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(2.dp, comic.ink),
+                border = BorderStroke(2.5.dp, comic.ink),
                 colors = CardDefaults.cardColors(containerColor = comic.card),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -180,11 +185,13 @@ fun MealPlannerScreen(
                 val entry = planByDate[date]
                 val recipe = entry?.let { recipeById[it.recipeId] }
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .comicShadow(comic.ink, RoundedCornerShape(18.dp), 3.dp, 3.dp),
                     shape = RoundedCornerShape(18.dp),
                     border = BorderStroke(2.dp, comic.ink),
                     colors = CardDefaults.cardColors(containerColor = comic.card),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(

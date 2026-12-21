@@ -74,6 +74,7 @@ import com.chicoestudioso.listapp.data.NoteSecurity
 import com.chicoestudioso.listapp.data.TextToMarkdown
 import com.chicoestudioso.listapp.ui.noteColorContainer
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import com.chicoestudioso.listapp.ui.theme.onColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -184,7 +185,7 @@ fun NoteEditorScreen(
     }
 
     Scaffold(
-        containerColor = comic.paper,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -200,9 +201,9 @@ fun NoteEditorScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
-                    titleContentColor = comic.ink,
-                    navigationIconContentColor = comic.ink,
-                    actionIconContentColor = comic.ink
+                    titleContentColor = comic.onColor(comic.yellow),
+                    navigationIconContentColor = comic.onColor(comic.yellow),
+                    actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
                     if (!isChecklist) {
@@ -364,7 +365,7 @@ fun NoteEditorScreen(
                             },
                             colors = CheckboxDefaults.colors(
                                 checkedColor = comic.green,
-                                checkmarkColor = Color.White,
+                                checkmarkColor = comic.onColor(comic.green),
                                 uncheckedColor = comic.ink
                             )
                         )
