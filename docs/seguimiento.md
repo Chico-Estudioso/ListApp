@@ -1,5 +1,20 @@
 # Seguimiento
 
+## 2026-12-22
+
+### Hecho
+- Corregidas las **paletas de colores** y la **legibilidad de las notas** (reporte del usuario «las paletas de colores no funcionan y el texto de las notas se ve fatal por los colores»):
+  - `SettingsDialog`: los switches de modo oscuro, modo compacto, texto grande y alto contraste, y los chips de paleta aplican el cambio al instante (`onThemeChange`, `onCompactModeChange`, `onAccessibilityChange`) en lugar de esperar a *Guardar*; antes solo cambiaban el estado local y parecía que las paletas no hacían nada.
+  - `Theme.kt`: `ListAppTheme` proporciona `LocalContentColor = comic.ink`, así los `Text` sin color explícito dentro de `Scaffold(containerColor = Color.Transparent)` dejan de heredar negro y se leen en modo oscuro y paletas oscuras (títulos y etiquetas del editor de notas, entre otros). El `primary` de Material3 pasa por `readableAccent` para mantener contraste sobre las tarjetas en paletas claras (Neón, Pastel) y oscuras; los componentes cómic siguen usando `comic.blue` puro.
+  - `NoteColors.kt`: `noteColorContainer` devuelve fondos opacos (`lerp` con `comic.card`) legibles con `comic.ink` en claro y oscuro; nuevo `noteColorAccent` para los puntos del selector de color. `NotesScreen` pinta las etiquetas con tinta legible, `NoteEditorScreen` corrige el contraste del botón *MD* sobre la barra amarilla y `ComicButton` usa `comic.blue`/`onColor` por defecto. `AiProjectsScreen` corrige el botón *Plantillas* de la barra amarilla con `onColor(comic.yellow)`.
+  - Verificado en emulador: cambio inmediato de paleta en *Ajustes* (Retro/Clásico) y en el selector 🎨, modo claro y oscuro, tarjeta de nota amarilla y editor de notas en Clásico y Neón; `assembleDebug` y `lintDebug` correctos (0 errores).
+- **Release 0.16.0** publicada (`v0.16.0`, release estable con `app-release.apk`): incluye el límite de 1 MB, la segunda pasada estética cómic y estas correcciones de paletas y notas.
+
+### Pendiente
+- Probar el login y el foro reales en producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
+- Comprobar en dos dispositivos (navegador + app) que subir desde la app y descargar en la web (y al revés) deja los datos iguales; los adjuntos no viajan en la copia.
+- Comprobar desde la app instalada que el aviso de actualización detecta la 0.16.0.
+
 ## 2026-12-21
 
 ### Hecho
@@ -11,11 +26,16 @@
   - `MainActivity`: iconos de barras del sistema ajustados con `WindowCompat` (barra de estado con iconos oscuros sobre la barra amarilla; navegación según `darkMode`).
   - Verificado en emulador con capturas en modo claro y oscuro (paletas Clásico y Neón), selector de tema, editor de objetivo, tarjeta y ajustes.
 - **Release 0.15.0**: `versionCode 15`, `versionName 0.15.0`, APK release firmado con el keystore de siempre y release estable con `app-release.apk` adjunto.
+- **Release 0.16.0**: `versionCode 16`, `versionName 0.16.0`:
+  - Límite de la copia en la nube de ListApp ampliado de 800 KB a **1 MB UTF-8 (1.000.000 bytes)** en la app (`PortfolioApi.MAX_BACKUP_BYTES`), la web del portfolio (`LISTAPP_PAYLOAD_LIMIT`), las reglas de Firestore (`listapp/{uid}`, `<= 1000000`) y sus tests; queda margen bajo el límite de 1 MiB por documento.
+  - Componentes de cómic reutilizables en `ui/components/ComicControls.kt`: `ComicAlertDialog`, `ComicButton`, `ComicOutlinedButton`, `ComicTopAppBar` y `ComicFloatingActionButton`, aplicados en todas las pantallas, diálogos y editores (borde de tinta, sombra dura y línea inferior en todas las barras superiores).
+  - `ComicModifiers.kt`: nuevos modificadores `comicInkLine` (línea de tinta en el borde superior/inferior) y `comicOutline` (borde dibujado sobre el contenido); barra inferior de navegación con línea de tinta y sombras duras añadidas a las tarjetas que faltaban (resumen de estadísticas y perfil del foro).
+  - APK release firmado con el keystore de siempre y release estable con `app-release.apk` adjunto.
 
 ### Pendiente
 - Probar el login y el foro reales en producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
 - Comprobar en dos dispositivos (navegador + app) que subir desde la app y descargar en la web (y al revés) deja los datos iguales; los adjuntos no viajan en la copia.
-- Comprobar desde la app instalada que el aviso de actualización detecta la 0.15.0.
+- Comprobar desde la app instalada que el aviso de actualización detecta la 0.16.0.
 
 ## 2026-12-18
 

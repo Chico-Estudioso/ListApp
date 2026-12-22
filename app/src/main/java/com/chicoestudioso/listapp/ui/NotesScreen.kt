@@ -23,13 +23,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +34,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +66,10 @@ import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
+import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
+import com.chicoestudioso.listapp.ui.components.ComicButton
+import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
+import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -197,7 +197,7 @@ fun NotesScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text("Mis notas", style = MaterialTheme.typography.titleLarge) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
@@ -216,7 +216,7 @@ fun NotesScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            ComicFloatingActionButton(
                 onClick = {
                     editorNote = null
                     editorVisible = true
@@ -411,7 +411,7 @@ private fun NoteCard(
                 Text(
                     text = note.tags.joinToString(" ") { "#$it" },
                     style = MaterialTheme.typography.labelSmall,
-                    color = comic.blue,
+                    color = comic.ink.copy(alpha = 0.72f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -442,7 +442,7 @@ private fun UnlockNoteDialog(
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nota protegida") },
         text = {
@@ -474,7 +474,7 @@ private fun UnlockNoteDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
+            ComicButton(onClick = {
                 if (NoteSecurity.verify(password, note.passwordSalt, note.passwordHash)) {
                     onSuccess()
                 } else {

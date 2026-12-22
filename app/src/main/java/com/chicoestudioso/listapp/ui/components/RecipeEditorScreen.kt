@@ -20,18 +20,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -151,7 +148,7 @@ fun RecipeEditorScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = {
                     Text(
                         if (recipe == null) "Nueva receta" else "Editar receta",
@@ -278,7 +275,7 @@ fun RecipeEditorScreen(
                     }
                 )
             }
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = { coverLauncher.launch("image/*") },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -316,7 +313,7 @@ fun RecipeEditorScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
-                Button(onClick = {
+                ComicButton(onClick = {
                     val tag = tagInput.trim().removePrefix("#")
                     if (tag.isNotEmpty() && !tags.contains(tag)) {
                         tags = tags + tag
@@ -425,7 +422,7 @@ private fun EditableListSection(
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(6.dp))
-        Button(onClick = onAdd) { Text("Añadir") }
+        ComicButton(onClick = onAdd) { Text("Añadir") }
     }
     if (items.isEmpty()) {
         Text(

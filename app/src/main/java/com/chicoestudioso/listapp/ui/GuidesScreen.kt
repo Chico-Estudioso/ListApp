@@ -35,8 +35,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,12 +42,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +75,10 @@ import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
+import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
+import com.chicoestudioso.listapp.ui.components.ComicButton
+import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
+import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -182,7 +182,7 @@ fun GuidesScreen(
     }
 
     deletingGuide?.let { target ->
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { deletingGuide = null },
             title = { Text("¿Eliminar guía?", style = MaterialTheme.typography.headlineMedium) },
             text = {
@@ -243,7 +243,7 @@ private fun GuideListScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text("Guías", style = MaterialTheme.typography.titleLarge) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
@@ -270,7 +270,7 @@ private fun GuideListScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(
+                ComicButton(
                     onClick = onNewGuide,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -278,7 +278,7 @@ private fun GuideListScreen(
                     Spacer(Modifier.width(6.dp))
                     Text("Nueva guía")
                 }
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = onImportMarkdown,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -500,7 +500,7 @@ private fun GuideDetailScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = {
                     Text(
                         text = guide.topic.ifBlank { "Guía" },
@@ -628,7 +628,7 @@ private fun GuideEditorScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = {
                     Text(
                         text = if (isNew) "Nueva guía" else "Editar guía",
@@ -739,7 +739,7 @@ private fun GuideEditorScreen(
                     color = comic.ink,
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedButton(onClick = { preview = !preview }) {
+                ComicOutlinedButton(onClick = { preview = !preview }) {
                     Text(if (preview) "Editar Markdown" else "Vista previa")
                 }
             }
@@ -794,11 +794,11 @@ private fun GuideEditorScreen(
                     .padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = onCancel,
                     modifier = Modifier.weight(1f)
                 ) { Text("Cancelar") }
-                Button(
+                ComicButton(
                     onClick = { onSave(buildGuide()) },
                     enabled = title.isNotBlank(),
                     modifier = Modifier.weight(1f)

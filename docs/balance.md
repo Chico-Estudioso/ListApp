@@ -1,5 +1,12 @@
 # Balance
 
+## 2026-12-22 (0.16.0)
+- Versión actual: `versionCode 16`, `versionName 0.16.0` (release estable publicada con tag `v0.16.0` y APK firmado; la 0.15.0 queda en el historial).
+- Sincronización web: límite de la copia JSON ampliado a 1 MB UTF-8 (1.000.000 bytes) en app y portfolio (antes 800 KB); reglas `listapp/{uid}` y tests actualizados.
+- Segunda pasada estética cómic: `ComicAlertDialog`, `ComicButton`, `ComicOutlinedButton`, `ComicTopAppBar` y `ComicFloatingActionButton` con borde de tinta y sombra dura; línea inferior en todas las barras superiores, línea superior en la navegación y sombras en la tarjeta de resumen de estadísticas y la de perfil del foro.
+- Corrección de paletas y notas: aplicación instantánea desde *Ajustes*, `LocalContentColor` temático, acento Material3 con contraste garantizado y fondos de nota opacos legibles en todas las paletas y en claro/oscuro.
+- Verificación: `assembleDebug` correcto; `lintDebug` con 0 errores; capturas en emulador de inicio, diálogo de nuevo objetivo, cambio inmediato de paletas, lista y editor de notas en claro y oscuro (Clásico y Neón).
+
 ## 2026-12-21
 - Versión actual: `versionCode 15`, `versionName 0.15.0` (release estable publicada con tag `v0.15.0` y APK firmado; la 0.14.0 queda en el historial).
 - Estética cómic renovada: titulares **Bangers** y cuerpo **Nunito** (fuentes propias OFL en `docs/licenses/`), esquema Material3 completo derivado de las paletas, fondo de papel halftone, tarjetas con borde de tinta y sombra dura, y textos/iconos con contraste calculado (`onColor`).

@@ -33,22 +33,18 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -119,7 +115,7 @@ fun RecipeDetailScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text(recipe.title.ifBlank { "Receta" }, style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -241,12 +237,12 @@ fun RecipeDetailScreen(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("¿Eliminar receta?") },
             text = { Text("“${recipe.title.ifBlank { "Sin título" }}” y sus sugerencias se eliminarán para siempre.") },
             confirmButton = {
-                Button(onClick = {
+                ComicButton(onClick = {
                     showDeleteConfirm = false
                     onDelete()
                 }) { Text("Eliminar") }
@@ -350,7 +346,7 @@ private fun RecipeSummaryPage(
             color = comic.muted
         )
         Spacer(Modifier.height(8.dp))
-        Button(
+        ComicButton(
             onClick = onMarkCooked,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -395,7 +391,7 @@ private fun RecipeShoppingPage(
             modifier = Modifier.weight(1f)
         )
         if (recipe.ingredients.isNotEmpty()) {
-            OutlinedButton(onClick = onCopyList) {
+            ComicOutlinedButton(onClick = onCopyList) {
                 Text("Copiar lista")
             }
         }
@@ -416,13 +412,13 @@ private fun RecipeShoppingPage(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = onCreateNote,
                 modifier = Modifier.weight(1f)
             ) {
                 Text("📝 A nota")
             }
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = onCreateGoal,
                 modifier = Modifier.weight(1f)
             ) {
@@ -533,7 +529,7 @@ private fun RecipeStepsPage(
                         }
                     }
                 }
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = { onPickPhoto(index) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -627,7 +623,7 @@ private fun RecipeNotesPage(
         style = MaterialTheme.typography.bodySmall,
         color = comic.muted
     )
-    Button(
+    ComicButton(
         onClick = onMarkCooked,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -649,7 +645,7 @@ private fun RecipeNotesPage(
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(6.dp))
-        Button(onClick = onAddSuggestion) { Text("Añadir") }
+        ComicButton(onClick = onAddSuggestion) { Text("Añadir") }
     }
     if (recipe.suggestions.isEmpty()) {
         Text(

@@ -29,8 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,12 +36,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,6 +74,10 @@ import com.chicoestudioso.listapp.ui.components.MarkdownText
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
+import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
+import com.chicoestudioso.listapp.ui.components.ComicButton
+import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
+import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -127,7 +127,7 @@ fun ForumScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text("Foro ListApp", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -188,8 +188,8 @@ fun ForumScreen(
                     )
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.refresh() }) { Text("Reintentar") }
-                        OutlinedButton(onClick = { viewModel.logout() }) { Text("Cerrar sesión") }
+                        ComicButton(onClick = { viewModel.refresh() }) { Text("Reintentar") }
+                        ComicOutlinedButton(onClick = { viewModel.logout() }) { Text("Cerrar sesión") }
                     }
                 }
 
@@ -272,7 +272,7 @@ private fun LoginContent(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth()
         )
-        Button(
+        ComicButton(
             onClick = { onSignIn(email.trim(), password) },
             enabled = canSubmit,
             modifier = Modifier.fillMaxWidth()
@@ -287,7 +287,7 @@ private fun LoginContent(
             }
             Text(if (state.signingIn) "Conectando…" else "Iniciar sesión")
         }
-        OutlinedButton(
+        ComicOutlinedButton(
             onClick = onOpenWeb,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -325,10 +325,12 @@ private fun LoggedInContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp),
+                .padding(top = 12.dp)
+                .comicShadow(comic.ink, RoundedCornerShape(20.dp), 4.dp, 4.dp),
             shape = RoundedCornerShape(20.dp),
             border = BorderStroke(2.dp, comic.ink),
-            colors = CardDefaults.cardColors(containerColor = comic.card)
+            colors = CardDefaults.cardColors(containerColor = comic.card),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -355,7 +357,7 @@ private fun LoggedInContent(
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (member.isActive) {
-                        Button(
+                        ComicButton(
                             onClick = onNewThread,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -364,14 +366,14 @@ private fun LoggedInContent(
                             Text("Nuevo hilo")
                         }
                     } else {
-                        OutlinedButton(
+                        ComicOutlinedButton(
                             onClick = onOpenWeb,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("Abrir la web")
                         }
                     }
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = onLogout,
                         modifier = Modifier.weight(1f)
                     ) {
@@ -579,7 +581,7 @@ private fun ThreadDetailScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text("Hilo del foro", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -719,10 +721,10 @@ private fun ThreadDetailScreen(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
-                Button(
+                ComicButton(
                     onClick = {
                         val text = reply.trim()
-                        if (text.isEmpty() || sending) return@Button
+                        if (text.isEmpty() || sending) return@ComicButton
                         sending = true
                         actionError = null
                         scope.launch {
@@ -814,7 +816,7 @@ private fun NewThreadDialog(
     var submitting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = { if (!submitting) onDismiss() },
         title = { Text("Nuevo hilo en ListApp", style = MaterialTheme.typography.headlineSmall) },
         text = {
@@ -869,9 +871,9 @@ private fun NewThreadDialog(
             }
         },
         confirmButton = {
-            Button(
+            ComicButton(
                 onClick = {
-                    if (submitting) return@Button
+                    if (submitting) return@ComicButton
                     submitting = true
                     error = null
                     scope.launch {

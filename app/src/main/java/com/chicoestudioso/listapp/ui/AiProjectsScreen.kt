@@ -28,7 +28,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,7 +36,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +66,8 @@ import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
+import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
+import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -166,7 +166,7 @@ fun AiProjectsScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text("Proyectos IA", style = MaterialTheme.typography.titleLarge) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
@@ -183,7 +183,7 @@ fun AiProjectsScreen(
                             contentDescription = "Plantillas de estructura"
                         }
                     ) {
-                        Text("Plantillas", color = comic.ink)
+                        Text("Plantillas", color = comic.onColor(comic.yellow))
                     }
                     ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
@@ -193,7 +193,7 @@ fun AiProjectsScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            ComicFloatingActionButton(
                 onClick = {
                     editorProject = null
                     editorVisible = true

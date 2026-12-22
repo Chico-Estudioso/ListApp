@@ -21,15 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -105,7 +102,7 @@ fun ThemePickerDialog(
         )
     }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Colores y tema", style = MaterialTheme.typography.headlineMedium) },
         text = {
@@ -192,7 +189,7 @@ fun ThemePickerDialog(
 
                 if (paletteState == ComicPalette.CUSTOM) {
                     Spacer(Modifier.height(4.dp))
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = { showCustomEditor = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -266,7 +263,7 @@ fun ThemePickerDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("Listo") }
+            ComicButton(onClick = onDismiss) { Text("Listo") }
         }
     )
 }
@@ -347,7 +344,7 @@ fun CustomThemeEditorDialog(
         onThemeChange(current)
     }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Mi paleta", style = MaterialTheme.typography.headlineMedium) },
         text = {
@@ -447,7 +444,7 @@ fun CustomThemeEditorDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("Listo") }
+            ComicButton(onClick = onDismiss) { Text("Listo") }
         },
         dismissButton = {
             TextButton(onClick = {
@@ -500,7 +497,7 @@ fun ColorPickerDialog(
 
     val color = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value)))
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -589,7 +586,7 @@ fun ColorPickerDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("Aceptar") }
+            ComicButton(onClick = onDismiss) { Text("Aceptar") }
         }
     )
 }

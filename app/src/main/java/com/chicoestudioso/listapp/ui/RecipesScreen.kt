@@ -32,22 +32,17 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,6 +79,11 @@ import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalCompactMode
 import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
+import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
+import com.chicoestudioso.listapp.ui.components.ComicButton
+import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
+import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
+import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -246,7 +246,7 @@ fun RecipesScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text("Recetas", style = MaterialTheme.typography.titleLarge) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = comic.yellow,
@@ -271,7 +271,7 @@ fun RecipesScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            ComicFloatingActionButton(
                 onClick = {
                     editorRecipe = null
                     editorVisible = true
@@ -313,7 +313,7 @@ fun RecipesScreen(
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = { showPromptDialog = true },
                     modifier = Modifier
                         .weight(1f)
@@ -321,7 +321,7 @@ fun RecipesScreen(
                 ) {
                     Text("📋 Prompt IA")
                 }
-                Button(
+                ComicButton(
                     onClick = {
                         pasteText = ""
                         pasteError = null
@@ -397,7 +397,7 @@ fun RecipesScreen(
     }
 
     if (showPromptDialog) {
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { showPromptDialog = false },
             title = { Text("Prompt para transformar recetas") },
             text = {
@@ -424,7 +424,7 @@ fun RecipesScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
+                ComicButton(onClick = {
                     val clipboard =
                         context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     clipboard?.setPrimaryClip(ClipData.newPlainText("Prompt recetas", RecipePrompt.TEXT))
@@ -438,7 +438,7 @@ fun RecipesScreen(
     }
 
     if (showPasteDialog) {
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { showPasteDialog = false },
             title = { Text("Importar receta con IA") },
             text = {
@@ -471,7 +471,7 @@ fun RecipesScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
+                ComicButton(onClick = {
                     val parsed = RecipeImport.parse(pasteText)
                     if (parsed == null) {
                         pasteError = "No se pudo interpretar la receta. Usa el formato del prompt."
