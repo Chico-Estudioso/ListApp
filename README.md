@@ -38,6 +38,16 @@ con modo oscuro y 5 paletas seleccionables más una personalizada.
   notas, proyectos IA, recetas y guías, con apertura directa del resultado.
 - **Enlaces pulsables**: cualquier URL (`https://...` o `www....`) escrita en notas, recetas o
   proyectos IA se muestra subrayada y se abre directamente en el navegador al tocarla.
+- **Acciones rápidas** (botón ⚡ en las barras superiores de Objetivos, Notas, Proyectos IA,
+  Recetas y Guías): escribe o dicta una orden en español, revisa la vista previa y ejecútala.
+  Reconoce **alarma** («alarma a las 7:30»), **temporizador** («temporizador de 10 minutos»),
+  **eventos de calendario** («reunión mañana de 10 a 11:30») que se guardan **directamente en
+  Google Calendar** con el calendario/cuenta elegido (o abren el formulario prellenado si falta
+  permiso), **recordatorios/objetivos** («recordar mañana a las 9 llamar al médico»), **notas**
+  («nota: ideas»), **abrir enlaces, mapas o apps** («abrir WhatsApp», «cómo llego a…») y
+  **llamadas** («llamar al 600123123»). También recibe **texto o capturas compartidas** desde
+  otras apps (`Compartir`): las imágenes se leen con **OCR local offline** (ML Kit) y el texto
+  reconocido se lleva directo a la acción rápida, pudiendo guardar la nota con la imagen adjunta.
 - **Convertidor de texto a Markdown**: desde *Ajustes → Herramientas* (o el botón `MD` del editor
   de notas) se convierte texto plano en Markdown ordenado con títulos, listas, etiquetas
   `**Clave:** valor` y enlaces. Incluye el script `scripts/text_to_markdown.py` para usar la misma
@@ -125,6 +135,8 @@ con modo oscuro y 5 paletas seleccionables más una personalizada.
 - Kotlin + Jetpack Compose (Material 3)
 - `minSdk 26` (Android 8.0), `targetSdk 35`
 - WorkManager para recordatorios diarios e individuales
+- ML Kit Text Recognition v2 (`text-recognition:16.0.1`) para OCR local offline
+- JUnit 4 para tests unitarios del parser de acciones rápidas
 - AGP 8.7.3 · Kotlin 2.0.21 · Gradle 8.9 · JDK 17
 
 ## Compilar
@@ -143,9 +155,10 @@ Para instalar en un dispositivo/emulador conectado:
 ./gradlew installDebug
 ```
 
-Verificación estática:
+Verificación estática y tests:
 
 ```bash
+./gradlew testDebugUnitTest
 ./gradlew lintDebug
 ```
 
@@ -206,6 +219,11 @@ ofrecerá a los usuarios.
     `DictationVocabulary` (vocabulario y correcciones de dictado); `PortfolioApi` (cliente REST
     de Firebase Auth y Firestore del portfolio) y `PortfolioViewModel`; repositorios, ViewModels
     y `AppSettings`; `AiProjectMarkdown` (exportación Markdown con plantillas vinculadas).
+  - `actions/`: Acciones rápidas. `QuickAction` (modelo), `QuickActionParser` (parser en
+    español: alarmas, temporizadores, eventos, recordatorios, notas, enlaces, mapas, llamadas
+    y apps), `QuickActionExecutor` (intents del sistema), `QuickActionCalendar` (inserción
+    directa con `CalendarContract` y fallback a `ACTION_INSERT`), `OcrHelper` (ML Kit local),
+    `SharedPayload` (texto/imagen compartida) y `AppTargets` (catálogo de apps frecuentes).
   - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
   - `data/TextToMarkdown.kt`: conversor genérico de texto plano a Markdown (`TextToMarkdown.convert`).
   - `ui/components/LinkifiedText.kt`: texto con detección de URLs y enlaces pulsables; `MarkdownConverterDialog.kt`: diálogo de conversión y copiado.
@@ -221,8 +239,9 @@ ofrecerá a los usuarios.
     `MealPlannerScreen`, `GuidesScreen`, `ForumScreen` (cuenta web y foro ListApp),
     `StatsScreen`, `components/` (tarjeta, editores,
     detalle de receta con páginas y fotos, subtareas, adjuntos, `DictationButton`
-    reutilizable, renderizador `MarkdownText`, ajustes, selector de colores y búsqueda
-    global, diálogo de enfoque) y `theme/` (paletas, paleta personalizada, modo oscuro,
+    reutilizable, renderizador `MarkdownText`, ajustes, selector de colores, búsqueda
+    global, diálogo de enfoque y `QuickActionDialog`/`QuickActionButton` de acciones
+    rápidas) y `theme/` (paletas, paleta personalizada, modo oscuro,
     modo compacto, alto contraste, tipografías Bangers/Nunito, esquema Material3 completo,
     fondo halftone y sombras duras de cómic en `ComicModifiers.kt`).
 - `app/src/main/res/font/`: `bangers_regular.ttf` y `nunito_variable.ttf` (licencias OFL en
@@ -260,6 +279,12 @@ ofrecerá a los usuarios.
 - Las sugerencias de una receta se añaden desde su pestaña *Notas*; el botón *He cocinado esta
   receta* incrementa el contador y guarda la fecha de la última vez.
 - Para añadir el widget: mantén pulsado el escritorio → Widgets → ListApp.
+- **Acciones rápidas**: el calendario directo pide `READ_CALENDAR`/`WRITE_CALENDAR` la primera
+  vez; si no se concede (o no hay calendarios editables), se abre el formulario del calendario
+  prellenado. Alarma y temporizador usan los intents estándar (`AlarmClock`), las llamadas abren
+  el marcador (`ACTION_DIAL`, nunca marcan solas) y la apertura de apps usa paquetes conocidos o
+  la búsqueda en el launcher, sin `QUERY_ALL_PACKAGES`. El OCR de imágenes compartidas usa ML Kit
+  con el modelo latino empaquetado (funciona sin conexión y aumenta el tamaño del APK).
 - **Cuenta web / foro ListApp**: la sesión usa la API key pública del proyecto Firebase del
   portfolio (con cabecera `Referer` a `https://portfolio-maurosh.web.app/` por la restricción
   de la key) y las reglas de Firestore. Los hilos creados desde la app nacen pendientes de

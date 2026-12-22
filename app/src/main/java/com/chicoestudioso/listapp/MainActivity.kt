@@ -1,7 +1,9 @@
 package com.chicoestudioso.listapp
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import com.chicoestudioso.listapp.actions.SharedPayload
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.GoalViewModel
@@ -31,6 +34,8 @@ class MainActivity : ComponentActivity() {
 
     private val goalViewModel: GoalViewModel by viewModels()
 
+    private var pendingShare by mutableStateOf<SharedPayload?>(null)
+
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* La app sigue funcionando aunque el usuario deniegue el permiso. */ }
@@ -38,6 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        pendingShare = parseSharedPayload(intent)
         askNotificationPermission()
         setContent {
             val context = LocalContext.current
@@ -95,7 +101,9 @@ class MainActivity : ComponentActivity() {
                             highContrast = newHighContrast
                             AppSettings.setAccessibility(context, newLargeText, newHighContrast)
                         },
-                        viewModel = goalViewModel
+                        viewModel = goalViewModel,
+                        sharedPayload = pendingShare,
+                        onSharedPayloadHandled = { pendingShare = null }
                     )
                 }
             }
@@ -106,6 +114,32 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Refresca por si se marcaron objetivos desde la notificación o el widget.
         goalViewModel.refresh()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        parseSharedPayload(intent)?.let { pendingShare = it }
+    }
+
+    /** Lee texto o imagen compartidos con ListApp desde otra app. */
+    private fun parseSharedPayload(intent: Intent?): SharedPayload? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        val type = intent.type.orEmpty()
+        if (type.startsWith("text/")) {
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
+            if (!text.isNullOrBlank()) return SharedPayload.Text(text)
+        }
+        if (type.startsWith("image/")) {
+            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            if (uri != null) return SharedPayload.Image(uri)
+        }
+        return null
     }
 
     private fun askNotificationPermission() {

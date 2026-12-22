@@ -3,6 +3,12 @@
 ## 2026-12-22
 
 ### Hecho
+- Implementadas las **Acciones rápidas** (ListApp 0.17.0), con botón ⚡ en las barras superiores de Objetivos, Notas, Proyectos IA, Recetas y Guías:
+  - Paquete nuevo `actions/`: `QuickAction` (modelo de acciones), `QuickActionParser` (parser en español con normalización sin tildes, fechas relativas/explícitas, horas con «y media/cuarto/menos cuarto», rangos, PM/AM, periodos del día, duraciones y limpieza del título), `AppTargets` (catálogo de apps frecuentes por paquete/acción especial, sin `QUERY_ALL_PACKAGES`), `SharedPayload` (texto o imagen compartida), `OcrHelper` (OCR local con ML Kit `text-recognition:16.0.1`, modelo latino empaquetado y offline), `QuickActionCalendar` (lectura de calendarios editables e inserción directa en `CalendarContract`, con fallback a `ACTION_INSERT`) y `QuickActionExecutor` (alarma/temporizador con `AlarmClock`, URL, mapas, llamada con `ACTION_DIAL`, apertura de apps, calendario y mensajes de resultado).
+  - `ui/components/QuickActionDialog.kt`: campo de texto con `DictationButton`, chips de ejemplo, vista previa antes de ejecutar, botón «Guardar como nota» (con adjunto de imagen si viene de OCR), selector de calendario/cuenta persistido en `AppSettings.quickCalendarId` y solicitud de permisos `READ_CALENDAR`/`WRITE_CALENDAR` con auto-inserción o fallback al formulario. `QuickActionButton.kt`: botón ⚡ accesible con `contentDescription = "Acción rápida"`.
+  - `MainActivity` (`launchMode="singleTop"`) recibe `ACTION_SEND` de texto o imagen (incluida cuando la app ya estaba abierta vía `onNewIntent`); las imágenes compartidas se procesan con OCR local y se abre la acción rápida con el texto reconocido y la imagen adjunta. Manifest con permisos de calendario y alarma, filtros `ACTION_SEND` y `<queries>` para voz, launcher y paquetes conocidos.
+  - Tests JUnit del parser (`QuickActionParserTest`, 27 tests) con `testDebugUnitTest`; probados en emulador alarma, temporizador, evento con inserción directa en calendario local, recordatorio/objetivo, nota, enlace web, marcador, texto compartido y captura compartida con OCR y guardado como nota con adjunto.
+  - **Release 0.17.0** publicada (`v0.17.0`, release estable con `app-release.apk`): `versionCode 17`, `versionName 0.17.0`.
 - Corregidas las **paletas de colores** y la **legibilidad de las notas** (reporte del usuario «las paletas de colores no funcionan y el texto de las notas se ve fatal por los colores»):
   - `SettingsDialog`: los switches de modo oscuro, modo compacto, texto grande y alto contraste, y los chips de paleta aplican el cambio al instante (`onThemeChange`, `onCompactModeChange`, `onAccessibilityChange`) en lugar de esperar a *Guardar*; antes solo cambiaban el estado local y parecía que las paletas no hacían nada.
   - `Theme.kt`: `ListAppTheme` proporciona `LocalContentColor = comic.ink`, así los `Text` sin color explícito dentro de `Scaffold(containerColor = Color.Transparent)` dejan de heredar negro y se leen en modo oscuro y paletas oscuras (títulos y etiquetas del editor de notas, entre otros). El `primary` de Material3 pasa por `readableAccent` para mantener contraste sobre las tarjetas en paletas claras (Neón, Pastel) y oscuras; los componentes cómic siguen usando `comic.blue` puro.
@@ -11,9 +17,10 @@
 - **Release 0.16.0** publicada (`v0.16.0`, release estable con `app-release.apk`): incluye el límite de 1 MB, la segunda pasada estética cómic y estas correcciones de paletas y notas.
 
 ### Pendiente
+- Probar en un dispositivo real las Acciones rápidas con dictado por voz, calendarios reales de Google/cuentas (inserción directa y fallback al formulario), OCR con capturas reales y apertura de apps instaladas (WhatsApp, mapas, etc.).
 - Probar el login y el foro reales en producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
 - Comprobar en dos dispositivos (navegador + app) que subir desde la app y descargar en la web (y al revés) deja los datos iguales; los adjuntos no viajan en la copia.
-- Comprobar desde la app instalada que el aviso de actualización detecta la 0.16.0.
+- Comprobar desde la app instalada que el aviso de actualización detecta la 0.17.0.
 
 ## 2026-12-21
 

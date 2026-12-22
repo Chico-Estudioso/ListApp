@@ -35,6 +35,7 @@ object AppSettings {
     private const val KEY_WEB_EMAIL = "web_email"
     private const val KEY_WEB_EXPIRES_AT = "web_expires_at"
     private const val KEY_LISTAPP_LAST_SYNC_AT = "listapp_last_sync_at"
+    private const val KEY_QUICK_CALENDAR_ID = "quick_calendar_id"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -260,5 +261,13 @@ object AppSettings {
 
     fun setListAppLastSyncAt(context: Context, time: Long) {
         prefs(context).edit().putLong(KEY_LISTAPP_LAST_SYNC_AT, time).apply()
+    }
+
+    /** Calendario elegido para guardar directamente los eventos de la acción rápida. */
+    fun quickCalendarId(context: Context): Long? =
+        prefs(context).getLong(KEY_QUICK_CALENDAR_ID, -1L).takeIf { it >= 0L }
+
+    fun setQuickCalendarId(context: Context, calendarId: Long) {
+        prefs(context).edit().putLong(KEY_QUICK_CALENDAR_ID, calendarId).apply()
     }
 }
