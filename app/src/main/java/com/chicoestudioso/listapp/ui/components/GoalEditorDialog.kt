@@ -17,15 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -84,7 +81,7 @@ fun GoalEditorDialog(
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
     val dateTimeFormat = remember { SimpleDateFormat("dd MMM yyyy HH:mm", Locale.getDefault()) }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -191,7 +188,7 @@ fun GoalEditorDialog(
                 Text("Fecha límite", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = {
+                    ComicOutlinedButton(onClick = {
                         val calendar = Calendar.getInstance().apply {
                             dueDate?.let { timeInMillis = it }
                         }
@@ -239,7 +236,7 @@ fun GoalEditorDialog(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Button(onClick = {
+                    ComicButton(onClick = {
                         val text = subtaskInput.trim()
                         if (text.isNotEmpty()) {
                             subtasks = subtasks + SubTask(id = UUID.randomUUID().toString(), title = text)
@@ -301,7 +298,7 @@ fun GoalEditorDialog(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Button(onClick = {
+                    ComicButton(onClick = {
                         val tag = tagInput.trim().removePrefix("#")
                         if (tag.isNotEmpty() && !tags.contains(tag)) {
                             tags = tags + tag
@@ -351,7 +348,7 @@ fun GoalEditorDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 6.dp)
                     ) {
-                        OutlinedButton(onClick = {
+                        ComicOutlinedButton(onClick = {
                             val base = Calendar.getInstance().apply { timeInMillis = reminder }
                             DatePickerDialog(
                                 context,
@@ -373,7 +370,7 @@ fun GoalEditorDialog(
                             Text("📅 " + dateFormat.format(Date(reminder)))
                         }
                         Spacer(Modifier.width(6.dp))
-                        OutlinedButton(onClick = {
+                        ComicOutlinedButton(onClick = {
                             val base = Calendar.getInstance().apply { timeInMillis = reminder }
                             TimePickerDialog(
                                 context,
@@ -398,7 +395,7 @@ fun GoalEditorDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
+            ComicButton(onClick = {
                 if (title.isBlank()) {
                     showTitleError = true
                 } else {

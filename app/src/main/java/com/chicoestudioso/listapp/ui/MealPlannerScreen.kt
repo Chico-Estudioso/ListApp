@@ -22,20 +22,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,6 +51,10 @@ import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
+import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
+import com.chicoestudioso.listapp.ui.components.ComicButton
+import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
+import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +86,7 @@ fun MealPlannerScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text("Menú semanal", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -148,7 +148,7 @@ fun MealPlannerScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            OutlinedButton(
+                            ComicOutlinedButton(
                                 onClick = {
                                     val clipboard =
                                         context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -164,14 +164,14 @@ fun MealPlannerScreen(
                             ) {
                                 Text("Copiar")
                             }
-                            Button(
+                            ComicButton(
                                 onClick = { onCreateNote("Compra semanal", shoppingList) },
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text("A nota")
                             }
                         }
-                        OutlinedButton(
+                        ComicOutlinedButton(
                             onClick = { onCreateGoal("Compra semanal", shoppingList) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -206,7 +206,7 @@ fun MealPlannerScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = comic.muted
                             )
-                            OutlinedButton(
+                            ComicOutlinedButton(
                                 onClick = {
                                     pickerQuery = ""
                                     pickingDate = date
@@ -232,13 +232,13 @@ fun MealPlannerScreen(
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Button(
+                                ComicButton(
                                     onClick = { onMarkCooked(recipe.id) },
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("✅ Cocinada")
                                 }
-                                OutlinedButton(
+                                ComicOutlinedButton(
                                     onClick = {
                                         pickerQuery = ""
                                         pickingDate = date
@@ -267,7 +267,7 @@ fun MealPlannerScreen(
         val filtered = recipes
             .filter { it.title.lowercase().contains(pickerQuery.trim().lowercase()) }
             .sortedBy { it.title.lowercase() }
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { pickingDate = null },
             title = { Text("Elegir receta para ${MealPlanDates.displayName(date)}") },
             text = {

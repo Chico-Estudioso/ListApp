@@ -23,11 +23,14 @@ con modo oscuro y 5 paletas seleccionables más una personalizada.
 - **Orden manual arrastrando** (además de prioridad, fecha y título).
 - **Modo oscuro** y paletas cómic: Clásico, Neón, Pastel, Retro, Océano y **Personalizada**.
   El botón **🎨** de la barra superior de cada pestaña principal abre un selector visual con
-  muestras de color, cambio de modo oscuro y vista previa en directo. La paleta personalizada
+  muestras de color, cambio de modo oscuro y vista previa en directo; en *Ajustes* los cambios de
+  paleta, modo oscuro y accesibilidad se aplican al instante. La paleta personalizada
   permite editar cada color (claro y oscuro) con selector HSV o código hexadecimal.
 - **Tipografía y estética cómic**: titulares con **Bangers** y textos con **Nunito** (fuentes
   propias empaquetadas con licencia OFL), fondo de papel con trama halftone, tarjetas con
-  borde de tinta y sombra dura, y contraste adaptado a cada paleta y al modo oscuro.
+  borde de tinta y sombra dura, y contraste adaptado a cada paleta y al modo oscuro. Diálogos,
+  botones, botón flotante y barras superiores comparten borde de tinta, sombra dura y línea
+  inferior de cómic.
 - **Modo enfoque / Pomodoro**: desde el menú de Objetivos se elige un objetivo y una duración
   (15/25/45/60 min); el temporizador sigue en segundo plano, avisa con notificación al terminar
   y registra las sesiones y minutos en estadísticas.
@@ -48,7 +51,8 @@ con modo oscuro y 5 paletas seleccionables más una personalizada.
 - **Accesibilidad**: descripciones para TalkBack en notificaciones, widget y controles; acciones
   personalizadas para mover objetivos arriba/abajo sin arrastrar; botones de 48 dp; opciones
   **Texto grande** y **Alto contraste** en Ajustes.
-- **Bloc de notas completo** (pestaña *Notas*): notas de texto y checklists, colores, fijar,
+- **Bloc de notas completo** (pestaña *Notas*): notas de texto y checklists, colores legibles en
+  claro y oscuro con todas las paletas, fijar,
   etiquetas, búsqueda, filtros, ordenación, duplicar, adjuntar varios archivos con miniatura de
   imágenes, reproducir audio y abrir adjuntos con apps del sistema, y **notas protegidas con
   contraseña** (hash salado PBKDF2; se pide al abrirlas).
@@ -98,9 +102,9 @@ con modo oscuro y 5 paletas seleccionables más una personalizada.
 - **ListApp web y sincronización**: la cuenta del portfolio (la misma del foro) permite entrar
   en el apartado **ListApp** de `/secreto/listapp` en la web, con objetivos, notas, recetas,
   menú semanal, proyectos y plantillas IA, guías y copias JSON. Desde *Ajustes → Cuenta web y
-  foro ListApp* se sube la copia actual a `listapp/{uid}` o se descarga la de la web; los
-  adjuntos (fotos, audios y archivos) se quedan solo en el móvil. Las cuentas admin se
-  reconocen siempre como aprobadas al iniciar sesión.
+  foro ListApp* se sube la copia actual a `listapp/{uid}` (hasta 1 MB UTF-8) o se descarga la
+  de la web; los adjuntos (fotos, audios y archivos) se quedan solo en el móvil. Las cuentas
+  admin se reconocen siempre como aprobadas al iniciar sesión.
 - **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
   plantillas IA, recetas, menú semanal y guías (compatible con backups antiguos de solo
   objetivos; los archivos adjuntos no se incrustan). Además, **copia automática diaria**

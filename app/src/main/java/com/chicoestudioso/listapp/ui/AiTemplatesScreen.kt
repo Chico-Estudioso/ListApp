@@ -28,21 +28,16 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -67,6 +62,11 @@ import com.chicoestudioso.listapp.ui.components.DictationButton
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
+import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
+import com.chicoestudioso.listapp.ui.components.ComicButton
+import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
+import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
+import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,7 +103,7 @@ fun AiTemplatesScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = { Text("Plantillas de estructura", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -119,7 +119,7 @@ fun AiTemplatesScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            ComicFloatingActionButton(
                 onClick = {
                     editorTemplate = null
                     editorVisible = true
@@ -195,12 +195,12 @@ fun AiTemplatesScreen(
     }
 
     deleting?.let { template ->
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("¿Eliminar plantilla?") },
             text = { Text("“${template.title.ifBlank { "Sin título" }}” se eliminará. Los proyectos que la tuvieran vinculada dejarán de incluirla al exportar.") },
             confirmButton = {
-                Button(onClick = {
+                ComicButton(onClick = {
                     viewModel.deleteTemplate(template.id)
                     deleting = null
                     Toast.makeText(context, "Plantilla eliminada", Toast.LENGTH_SHORT).show()
@@ -252,7 +252,7 @@ private fun TemplateCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = onCopy,
                     modifier = Modifier
                         .weight(1f)
@@ -300,7 +300,7 @@ private fun AiTemplateEditorScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = {
                     Text(
                         if (template == null) "Nueva plantilla" else "Editar plantilla",

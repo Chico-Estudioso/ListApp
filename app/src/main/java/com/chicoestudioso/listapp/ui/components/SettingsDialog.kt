@@ -17,14 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -215,7 +212,7 @@ fun SettingsDialog(
         )
     }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ajustes", style = MaterialTheme.typography.headlineMedium) },
         text = {
@@ -273,7 +270,7 @@ fun SettingsDialog(
 
                 Spacer(Modifier.height(8.dp))
 
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = {
                         TimePickerDialog(
                             context,
@@ -294,7 +291,7 @@ fun SettingsDialog(
 
                 Spacer(Modifier.height(8.dp))
 
-                Button(
+                ComicButton(
                     onClick = {
                         NotificationHelper.showGoalsNotification(
                             context,
@@ -314,7 +311,7 @@ fun SettingsDialog(
 
                 Spacer(Modifier.height(6.dp))
 
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = { NotificationHelper.cancelGoalsNotification(context) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -326,7 +323,14 @@ fun SettingsDialog(
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Modo oscuro", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = darkModeState, onCheckedChange = { darkModeState = it })
+                    Switch(
+                        checked = darkModeState,
+                        onCheckedChange = { checked ->
+                            darkModeState = checked
+                            onThemeChange(checked, paletteState)
+                        },
+                        modifier = Modifier.semantics { contentDescription = "Modo oscuro" }
+                    )
                 }
                 Spacer(Modifier.height(6.dp))
                 Text("Paleta cómic", style = MaterialTheme.typography.bodyMedium, color = comic.muted)
@@ -338,14 +342,17 @@ fun SettingsDialog(
                     ComicPalette.entries.forEach { option ->
                         FilterChip(
                             selected = paletteState == option,
-                            onClick = { paletteState = option },
+                            onClick = {
+                                paletteState = option
+                                onThemeChange(darkModeState, option)
+                            },
                             label = { Text(option.label) }
                         )
                     }
                 }
                 if (paletteState == ComicPalette.CUSTOM) {
                     Spacer(Modifier.height(6.dp))
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = { showCustomEditor = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -364,7 +371,10 @@ fun SettingsDialog(
                     }
                     Switch(
                         checked = compactModeState,
-                        onCheckedChange = { compactModeState = it },
+                        onCheckedChange = {
+                            compactModeState = it
+                            onCompactModeChange(it)
+                        },
                         modifier = Modifier.semantics { contentDescription = "Modo compacto" }
                     )
                 }
@@ -454,7 +464,10 @@ fun SettingsDialog(
                     }
                     Switch(
                         checked = largeTextState,
-                        onCheckedChange = { largeTextState = it },
+                        onCheckedChange = {
+                            largeTextState = it
+                            onAccessibilityChange(it, highContrastState)
+                        },
                         modifier = Modifier.semantics { contentDescription = "Texto grande" }
                     )
                 }
@@ -470,7 +483,10 @@ fun SettingsDialog(
                     }
                     Switch(
                         checked = highContrastState,
-                        onCheckedChange = { highContrastState = it },
+                        onCheckedChange = {
+                            highContrastState = it
+                            onAccessibilityChange(largeTextState, it)
+                        },
                         modifier = Modifier.semantics { contentDescription = "Alto contraste" }
                     )
                 }
@@ -546,7 +562,7 @@ fun SettingsDialog(
                 Text(lastBackupText, style = MaterialTheme.typography.bodySmall, color = comic.muted)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = {
                             val created = BackupManager.createBackup(context)
                             lastBackupAt = AppSettings.lastBackupAt(context)
@@ -558,7 +574,7 @@ fun SettingsDialog(
                         },
                         modifier = Modifier.weight(1f)
                     ) { Text("Copia ahora") }
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = {
                             if (!BackupManager.shareLatest(context)) {
                                 backupMessage = "No se pudo compartir la copia"
@@ -579,7 +595,7 @@ fun SettingsDialog(
                 Spacer(Modifier.height(16.dp))
                 Text("Herramientas", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = { showMarkdownConverter = true },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -592,8 +608,8 @@ fun SettingsDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onExport, modifier = Modifier.weight(1f)) { Text("Exportar") }
-                    OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) { Text("Importar") }
+                    ComicButton(onClick = onExport, modifier = Modifier.weight(1f)) { Text("Exportar") }
+                    ComicOutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) { Text("Importar") }
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -615,7 +631,7 @@ fun SettingsDialog(
                     color = comic.muted
                 )
                 Spacer(Modifier.height(6.dp))
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = onOpenForum,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -649,14 +665,14 @@ fun SettingsDialog(
                 Row(
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = onUploadListApp,
                         enabled = !portfolioState.syncing && webSession != null,
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(if (portfolioState.syncing) "Sincronizando…" else "Subir a la web")
                     }
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = onDownloadListApp,
                         enabled = !portfolioState.syncing && webSession != null,
                         modifier = Modifier.weight(1f)
@@ -698,7 +714,7 @@ fun SettingsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
+            ComicButton(onClick = {
                 AppSettings.setReminder(context, reminderEnabled, hour, minute)
                 ReminderScheduler.apply(context)
                 AppSettings.setDictationLanguage(context, dictationLanguage)
@@ -768,7 +784,7 @@ private fun UpdatesSection(
 
     when (state) {
         UpdateUiState.Idle -> {
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = onCheck,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -804,7 +820,7 @@ private fun UpdatesSection(
                 color = comic.ink
             )
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = onCheck,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -829,7 +845,7 @@ private fun UpdatesSection(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            Button(
+            ComicButton(
                 onClick = { onDownload(state.info) },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -872,7 +888,7 @@ private fun UpdatesSection(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            Button(
+            ComicButton(
                 onClick = { onInstall(state.info, state.file) },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -904,14 +920,14 @@ private fun UpdatesSection(
             )
             Spacer(Modifier.height(6.dp))
             if (state.info != null) {
-                Button(
+                ComicButton(
                     onClick = { onDownload(state.info) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Reintentar descarga")
                 }
             } else {
-                OutlinedButton(
+                ComicOutlinedButton(
                     onClick = onCheck,
                     modifier = Modifier.fillMaxWidth()
                 ) {

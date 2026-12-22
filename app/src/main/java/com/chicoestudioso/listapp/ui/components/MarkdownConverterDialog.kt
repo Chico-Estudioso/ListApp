@@ -13,10 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,7 +40,7 @@ fun MarkdownConverterDialog(onDismiss: () -> Unit) {
     var output by remember { mutableStateOf("") }
     var copied by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Convertir texto a Markdown", style = MaterialTheme.typography.headlineMedium) },
         text = {
@@ -72,7 +69,7 @@ fun MarkdownConverterDialog(onDismiss: () -> Unit) {
                     maxLines = 9,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Button(
+                ComicButton(
                     onClick = {
                         output = TextToMarkdown.convert(input)
                         copied = false
@@ -95,7 +92,7 @@ fun MarkdownConverterDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = {
                             val clipboard =
                                 context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -108,7 +105,7 @@ fun MarkdownConverterDialog(onDismiss: () -> Unit) {
                     ) {
                         Text("Copiar")
                     }
-                    OutlinedButton(
+                    ComicOutlinedButton(
                         onClick = {
                             input = ""
                             output = ""

@@ -90,7 +90,7 @@ object PortfolioApi {
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 20_000
     private const val TOKEN_SKEW_MS = 5 * 60 * 1000L
-    const val MAX_BACKUP_BYTES = 800_000
+    const val MAX_BACKUP_BYTES = 1_000_000
 
     private data class HttpResult(val code: Int, val body: String)
 
@@ -389,7 +389,7 @@ object PortfolioApi {
     ): Long = withContext(Dispatchers.IO) {
         if (payload.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) {
             throw PortfolioException(
-                "Los datos de ListApp ocupan demasiado para guardarlos en la web (máximo 800 KB)."
+                "Los datos de ListApp ocupan demasiado para guardarlos en la web (máximo 1 MB)."
             )
         }
         val fields = JSONObject()

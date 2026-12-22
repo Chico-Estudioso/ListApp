@@ -26,8 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
@@ -38,13 +37,11 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,6 +69,7 @@ import com.chicoestudioso.listapp.data.NoteColor
 import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.NoteSecurity
 import com.chicoestudioso.listapp.data.TextToMarkdown
+import com.chicoestudioso.listapp.ui.noteColorAccent
 import com.chicoestudioso.listapp.ui.noteColorContainer
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
@@ -187,7 +185,7 @@ fun NoteEditorScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = {
                     Text(
                         if (note == null) "Nueva nota" else "Editar nota",
@@ -213,6 +211,10 @@ fun NoteEditorScreen(
                                 Toast.makeText(context, "Texto convertido a Markdown", Toast.LENGTH_SHORT).show()
                             },
                             enabled = content.isNotBlank(),
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = comic.onColor(comic.yellow),
+                                disabledContentColor = comic.onColor(comic.yellow).copy(alpha = 0.45f)
+                            ),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .semantics { contentDescription = "Convertir texto a Markdown" }
@@ -337,7 +339,7 @@ fun NoteEditorScreen(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Button(onClick = {
+                    ComicButton(onClick = {
                         val text = checklistInput.trim()
                         if (text.isNotEmpty()) {
                             checklist = checklist + NoteCheckItem(text = text)
@@ -418,7 +420,7 @@ fun NoteEditorScreen(
                             Box(
                                 Modifier
                                     .size(12.dp)
-                                    .background(noteColorContainer(option), CircleShape)
+                                    .background(noteColorAccent(option), CircleShape)
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
@@ -451,7 +453,7 @@ fun NoteEditorScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
-                Button(onClick = {
+                ComicButton(onClick = {
                     val tag = tagInput.trim().removePrefix("#")
                     if (tag.isNotEmpty() && !tags.contains(tag)) {
                         tags = tags + tag
@@ -485,7 +487,7 @@ fun NoteEditorScreen(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(onClick = { showPasswordSetup = true }) {
+                    ComicOutlinedButton(onClick = { showPasswordSetup = true }) {
                         Text("Cambiar contraseña")
                     }
                     TextButton(onClick = {
@@ -496,13 +498,13 @@ fun NoteEditorScreen(
                     }
                 }
             } else {
-                OutlinedButton(onClick = { showPasswordSetup = true }) {
+                ComicOutlinedButton(onClick = { showPasswordSetup = true }) {
                     Text("🔒 Proteger con contraseña")
                 }
             }
 
             Text("Archivos adjuntos", style = MaterialTheme.typography.titleMedium)
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = { attachmentPicker.launch(arrayOf("*/*")) },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -540,12 +542,12 @@ fun NoteEditorScreen(
     }
 
     if (showDeleteConfirm && note != null) {
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("¿Eliminar nota?") },
             text = { Text("“${note.title.ifBlank { "Sin título" }}” se eliminará para siempre.") },
             confirmButton = {
-                Button(onClick = {
+                ComicButton(onClick = {
                     newAttachmentPaths.forEach { NoteFileStore.delete(it) }
                     newAttachmentPaths = emptySet()
                     showDeleteConfirm = false
@@ -568,7 +570,7 @@ private fun PasswordSetupDialog(
     var confirmation by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Proteger nota") },
         text = {
@@ -612,7 +614,7 @@ private fun PasswordSetupDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
+            ComicButton(onClick = {
                 when {
                     password.length < 4 -> error = "Usa al menos 4 caracteres"
                     password != confirmation -> error = "Las contraseñas no coinciden"

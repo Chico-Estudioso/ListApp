@@ -12,8 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -100,7 +98,7 @@ fun GlobalSearchDialog(
     val total = goalResults.size + noteResults.size + projectResults.size + recipeResults.size +
         guideResults.size
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Búsqueda global", style = MaterialTheme.typography.headlineMedium) },
         text = {
@@ -215,7 +213,7 @@ fun GlobalSearchDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("Cerrar") }
+            ComicButton(onClick = onDismiss) { Text("Cerrar") }
         }
     )
 }

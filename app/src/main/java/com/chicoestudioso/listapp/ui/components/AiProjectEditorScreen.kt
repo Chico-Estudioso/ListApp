@@ -32,8 +32,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
@@ -43,12 +41,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -326,7 +322,7 @@ fun AiProjectEditorScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            ComicTopAppBar(
                 title = {
                     Text(
                         if (project == null) "Nuevo proyecto IA" else "Editar proyecto IA",
@@ -533,7 +529,7 @@ fun AiProjectEditorScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
-                Button(onClick = {
+                ComicButton(onClick = {
                     val tag = tagInput.trim().removePrefix("#")
                     if (tag.isNotEmpty() && !tags.contains(tag)) {
                         tags = tags + tag
@@ -573,7 +569,7 @@ fun AiProjectEditorScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
-                Button(onClick = {
+                ComicButton(onClick = {
                     val text = stepInput.trim()
                     if (text.isNotEmpty()) {
                         steps = steps + AiStep(title = text)
@@ -647,7 +643,7 @@ fun AiProjectEditorScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
-                Button(onClick = {
+                ComicButton(onClick = {
                     val text = ideaInput.trim()
                     if (text.isNotEmpty()) {
                         ideas = ideas + text
@@ -695,7 +691,7 @@ fun AiProjectEditorScreen(
             }
 
             Text("Archivos del proyecto", style = MaterialTheme.typography.titleMedium)
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = { filePicker.launch(arrayOf("*/*")) },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -737,7 +733,7 @@ fun AiProjectEditorScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
-                Button(onClick = {
+                ComicButton(onClick = {
                     val text = transcriptInput.trim()
                     if (text.isNotEmpty()) {
                         transcripts = transcripts + AiTranscript(text = text)
@@ -746,7 +742,7 @@ fun AiProjectEditorScreen(
                     }
                 }) { Text("Añadir") }
             }
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = {
                     if (isRecording) {
                         stopRecording()
@@ -821,7 +817,7 @@ fun AiProjectEditorScreen(
                 }
             }
 
-            OutlinedButton(
+            ComicOutlinedButton(
                 onClick = {
                     val current = buildProject()
                     markdownPreview = AiProjectMarkdown.build(
@@ -840,7 +836,7 @@ fun AiProjectEditorScreen(
     }
 
     if (showMarkdownPreview) {
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { showMarkdownPreview = false },
             title = { Text("Markdown del proyecto") },
             text = {
@@ -866,7 +862,7 @@ fun AiProjectEditorScreen(
                         clipboard?.setPrimaryClip(ClipData.newPlainText("Proyecto IA", markdownPreview))
                         Toast.makeText(context, "Markdown copiado", Toast.LENGTH_SHORT).show()
                     }) { Text("Copiar") }
-                    Button(onClick = {
+                    ComicButton(onClick = {
                         val current = buildProject()
                         pendingExportMarkdown = markdownPreview
                         showMarkdownPreview = false
@@ -881,7 +877,7 @@ fun AiProjectEditorScreen(
     }
 
     editingTranscript?.let { transcript ->
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { editingTranscript = null },
             title = { Text("Transcripción") },
             text = {
@@ -901,7 +897,7 @@ fun AiProjectEditorScreen(
                 )
             },
             confirmButton = {
-                Button(onClick = {
+                ComicButton(onClick = {
                     transcripts = transcripts.map {
                         if (it.id == transcript.id) it.copy(text = transcriptEditText.trim()) else it
                     }
@@ -915,12 +911,12 @@ fun AiProjectEditorScreen(
     }
 
     if (showDeleteConfirm && project != null) {
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("¿Eliminar proyecto IA?") },
             text = { Text("“${project.title}” y sus archivos se eliminarán para siempre.") },
             confirmButton = {
-                Button(onClick = {
+                ComicButton(onClick = {
                     newAttachmentPaths.forEach { NoteFileStore.delete(it) }
                     newAttachmentPaths = emptySet()
                     showDeleteConfirm = false

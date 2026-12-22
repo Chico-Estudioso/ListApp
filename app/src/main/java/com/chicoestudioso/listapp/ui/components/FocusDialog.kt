@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +87,7 @@ fun FocusDialog(
         val minutesLeft = totalSeconds / 60
         val secondsLeft = totalSeconds % 60
 
-        AlertDialog(
+        ComicAlertDialog(
             onDismissRequest = onDismiss,
             title = { Text("Modo enfoque", style = MaterialTheme.typography.titleLarge) },
             text = {
@@ -129,7 +127,7 @@ fun FocusDialog(
                 }
             },
             confirmButton = {
-                Button(onClick = onDismiss) { Text("Seguir con la app") }
+                ComicButton(onClick = onDismiss) { Text("Seguir con la app") }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -143,7 +141,7 @@ fun FocusDialog(
         return
     }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Modo enfoque / Pomodoro", style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -221,7 +219,7 @@ fun FocusDialog(
             }
         },
         confirmButton = {
-            Button(
+            ComicButton(
                 onClick = {
                     val goalId = selectedGoalId
                     if (goalId != null) {

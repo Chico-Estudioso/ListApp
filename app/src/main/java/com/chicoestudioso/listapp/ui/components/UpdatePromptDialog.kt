@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -132,7 +130,7 @@ fun UpdateAvailableDialog(
         }
     }
 
-    AlertDialog(
+    ComicAlertDialog(
         onDismissRequest = {
             if (state !is PromptUpdateState.Downloading) onDismiss()
         },
@@ -231,23 +229,23 @@ fun UpdateAvailableDialog(
         confirmButton = {
             when (state) {
                 PromptUpdateState.Idle -> {
-                    Button(onClick = startUpdate) { Text("Actualizar") }
+                    ComicButton(onClick = startUpdate) { Text("Actualizar") }
                 }
 
                 is PromptUpdateState.Downloading -> {
-                    Button(onClick = {}, enabled = false) { Text("Descargando…") }
+                    ComicButton(onClick = {}, enabled = false) { Text("Descargando…") }
                 }
 
                 is PromptUpdateState.Ready -> {
-                    Button(onClick = retryInstall) { Text("Instalar actualización") }
+                    ComicButton(onClick = retryInstall) { Text("Instalar actualización") }
                 }
 
                 PromptUpdateState.Installing -> {
-                    Button(onClick = onDismiss) { Text("Cerrar") }
+                    ComicButton(onClick = onDismiss) { Text("Cerrar") }
                 }
 
                 is PromptUpdateState.Error -> {
-                    Button(onClick = startUpdate) { Text("Reintentar") }
+                    ComicButton(onClick = startUpdate) { Text("Reintentar") }
                 }
             }
         },

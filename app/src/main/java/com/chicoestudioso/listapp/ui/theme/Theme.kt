@@ -3,6 +3,7 @@ package com.chicoestudioso.listapp.ui.theme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -188,6 +189,29 @@ fun ComicColors.onColor(background: Color): Color = readableOn(background)
 private fun tint(color: Color, base: Color, fraction: Float): Color =
     lerp(base, color, fraction)
 
+private fun contrastRatio(first: Color, second: Color): Float {
+    val lighter = maxOf(first.luminance(), second.luminance())
+    val darker = minOf(first.luminance(), second.luminance())
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
+/** Oscurece o aclara un acento hasta que se lea bien sobre el fondo indicado. */
+private fun readableAccent(accent: Color, background: Color, minContrast: Float = 4.5f): Color {
+    if (contrastRatio(accent, background) >= minContrast) return accent
+    val target = if (background.luminance() > 0.5f) Color.Black else Color.White
+    var low = 0f
+    var high = 1f
+    repeat(12) {
+        val mid = (low + high) / 2f
+        if (contrastRatio(lerp(accent, target, mid), background) >= minContrast) {
+            high = mid
+        } else {
+            low = mid
+        }
+    }
+    return lerp(accent, target, high)
+}
+
 /** Tipografía de cómic: Bangers para titulares y Nunito para lectura. */
 val ComicDisplayFont = FontFamily(
     Font(R.font.bangers_regular, FontWeight.Normal)
@@ -321,7 +345,10 @@ private val ComicShapes = Shapes(
 )
 
 private fun comicColorScheme(comic: ComicColors, darkMode: Boolean) = run {
-    val primary = comic.blue
+    // El acento de texto/botones de Material se ajusta para leerse sobre las tarjetas en
+    // paletas muy claras (Neón, Pastel) y muy oscuras; `comic.blue` sigue mandando en los
+    // componentes de cómic que usan los colores puros de la paleta.
+    val primary = readableAccent(comic.blue, comic.card)
     val secondary = comic.pink
     val tertiary = comic.green
     val base = if (darkMode) darkColorScheme() else lightColorScheme()
@@ -401,7 +428,8 @@ fun ListAppTheme(
 
     CompositionLocalProvider(
         LocalComicColors provides comic,
-        LocalCompactMode provides compactMode
+        LocalCompactMode provides compactMode,
+        LocalContentColor provides comic.ink
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
