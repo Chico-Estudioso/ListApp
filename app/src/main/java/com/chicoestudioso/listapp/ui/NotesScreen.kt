@@ -70,6 +70,7 @@ import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
 import com.chicoestudioso.listapp.ui.components.ComicButton
 import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
+import com.chicoestudioso.listapp.ui.components.QuickActionButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -95,6 +96,7 @@ fun NotesScreen(
     onThemePicker: () -> Unit,
     onSettings: () -> Unit,
     onGlobalSearch: () -> Unit = {},
+    onQuickAction: () -> Unit = {},
     openNoteId: String? = null,
     onOpenNoteHandled: () -> Unit = {}
 ) {
@@ -205,6 +207,7 @@ fun NotesScreen(
                     actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
+                    QuickActionButton(onClick = onQuickAction)
                     IconButton(onClick = onGlobalSearch) {
                         Icon(Icons.Default.Search, contentDescription = "Búsqueda global")
                     }

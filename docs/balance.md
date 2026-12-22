@@ -1,5 +1,12 @@
 # Balance
 
+## 2026-12-22 (0.17.0)
+- Versión actual: `versionCode 17`, `versionName 0.17.0` (release estable publicada con tag `v0.17.0` y APK firmado; la 0.16.0 queda en el historial).
+- **Acciones rápidas**: botón ⚡ en las barras superiores y recepción de texto/imagen compartida (`ACTION_SEND`); parser en español con alarma, temporizador, evento, recordatorio, nota, enlace, mapas, llamada y apps; vista previa y ejecución con intents del sistema.
+- **Google Calendar directo**: inserción en `CalendarContract` con permisos de calendario, selector de calendario/cuenta persistido y fallback a formulario prellenado si falta permiso o falla la escritura.
+- **OCR local**: ML Kit Text Recognition v2 (`text-recognition:16.0.1`) con modelo latino empaquetado y offline para capturas/imágenes compartidas; la imagen puede guardarse como adjunto de nota.
+- Verificación: 27 tests JUnit de `QuickActionParser` en verde; `assembleDebug` y `lintDebug` correctos (0 errores); probado en emulador alarma, temporizador, evento directo en calendario local, recordatorio, nota, enlace, marcador, texto compartido, captura con OCR y nota con adjunto.
+
 ## 2026-12-22 (0.16.0)
 - Versión actual: `versionCode 16`, `versionName 0.16.0` (release estable publicada con tag `v0.16.0` y APK firmado; la 0.15.0 queda en el historial).
 - Sincronización web: límite de la copia JSON ampliado a 1 MB UTF-8 (1.000.000 bytes) en app y portfolio (antes 800 KB); reglas `listapp/{uid}` y tests actualizados.

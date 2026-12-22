@@ -1,5 +1,6 @@
 package com.chicoestudioso.listapp.ui
 
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,7 +78,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chicoestudioso.listapp.actions.OcrHelper
+import com.chicoestudioso.listapp.actions.QuickAction
+import com.chicoestudioso.listapp.actions.QuickActionExecutor
+import com.chicoestudioso.listapp.actions.SharedPayload
 import com.chicoestudioso.listapp.data.AiProjectViewModel
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.data.AppSettings
@@ -97,6 +105,8 @@ import com.chicoestudioso.listapp.ui.components.FocusDialog
 import com.chicoestudioso.listapp.ui.components.GlobalSearchDialog
 import com.chicoestudioso.listapp.ui.components.GoalCard
 import com.chicoestudioso.listapp.ui.components.GoalEditorDialog
+import com.chicoestudioso.listapp.ui.components.QuickActionButton
+import com.chicoestudioso.listapp.ui.components.QuickActionDialog
 import com.chicoestudioso.listapp.ui.components.SettingsDialog
 import com.chicoestudioso.listapp.ui.components.SubtasksDialog
 import com.chicoestudioso.listapp.ui.components.ThemePickerDialog
@@ -154,7 +164,9 @@ fun MainScreen(
     aiTemplateViewModel: AiTemplateViewModel = viewModel(),
     recipeViewModel: RecipeViewModel = viewModel(),
     guideViewModel: GuideViewModel = viewModel(),
-    portfolioViewModel: PortfolioViewModel = viewModel()
+    portfolioViewModel: PortfolioViewModel = viewModel(),
+    sharedPayload: SharedPayload? = null,
+    onSharedPayloadHandled: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
@@ -188,6 +200,97 @@ fun MainScreen(
     var pendingRecipeId by remember { mutableStateOf<String?>(null) }
     var pendingGuideId by remember { mutableStateOf<String?>(null) }
     var autoUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var showQuickAction by remember { mutableStateOf(false) }
+    var quickActionInitialText by remember { mutableStateOf("") }
+    var quickActionImageUri by remember { mutableStateOf<Uri?>(null) }
+    var quickActionSession by remember { mutableStateOf(0) }
+    var ocrLoading by remember { mutableStateOf(false) }
+
+    val openQuickAction: (String, Uri?) -> Unit = { text, imageUri ->
+        quickActionInitialText = text
+        quickActionImageUri = imageUri
+        quickActionSession += 1
+        showQuickAction = true
+    }
+
+    val saveQuickNote: (QuickAction.CreateNote, Uri?) -> Unit = { note, imageUri ->
+        val attachment = imageUri?.let { noteViewModel.importAttachment(it) }
+        noteViewModel.saveNote(
+            Note(
+                title = note.title,
+                content = note.content,
+                attachments = listOfNotNull(attachment),
+                color = if (attachment != null) NoteColor.YELLOW else NoteColor.DEFAULT
+            )
+        )
+        tab = MainTab.NOTES
+        Toast.makeText(
+            context,
+            if (attachment != null) "Nota creada con imagen" else "Nota creada",
+            Toast.LENGTH_SHORT
+        ).show()
+        quickActionImageUri = null
+    }
+
+    val executeQuickAction: (QuickAction) -> Unit = { action ->
+        when (action) {
+            is QuickAction.CreateGoal -> {
+                viewModel.addGoal(
+                    Goal(
+                        title = action.title,
+                        dueDate = action.dueDate,
+                        reminderAt = action.reminderAt
+                    )
+                )
+                tab = MainTab.GOALS
+                Toast.makeText(
+                    context,
+                    if (action.reminderAt != null) {
+                        "Recordatorio creado: ${action.title}"
+                    } else {
+                        "Objetivo creado: ${action.title}"
+                    },
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            is QuickAction.CreateNote -> saveQuickNote(action, quickActionImageUri)
+            else -> {
+                val outcome = QuickActionExecutor.execute(context, action)
+                Toast.makeText(
+                    context,
+                    outcome.message,
+                    if (outcome.success) Toast.LENGTH_SHORT else Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    LaunchedEffect(sharedPayload) {
+        val payload = sharedPayload ?: return@LaunchedEffect
+        when (payload) {
+            is SharedPayload.Text -> {
+                openQuickAction(payload.text.trim(), null)
+                onSharedPayloadHandled()
+            }
+            is SharedPayload.Image -> {
+                ocrLoading = true
+                val recognized = runCatching { OcrHelper.recognizeText(context, payload.uri) }
+                    .getOrNull()
+                    .orEmpty()
+                    .trim()
+                ocrLoading = false
+                openQuickAction(recognized, payload.uri)
+                onSharedPayloadHandled()
+                if (recognized.isBlank()) {
+                    Toast.makeText(
+                        context,
+                        "No se reconoció texto en la imagen; puedes guardarla como nota",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
 
     val createNoteFromList: (String, List<String>) -> Unit = { title, items ->
         val clean = items.map { it.trim() }.filter { it.isNotBlank() }.distinct()
@@ -417,6 +520,7 @@ fun MainScreen(
                         containerColor = Color.Transparent,
                         topBar = {
                             ComicTopBar(
+                                onQuickAction = { openQuickAction("", null) },
                                 onNotify = { NotificationHelper.showGoalsNotification(context, goals) },
                                 onStats = { showStats = true },
                                 onThemePicker = { showThemePicker = true },
@@ -484,6 +588,7 @@ fun MainScreen(
                         onThemePicker = { showThemePicker = true },
                         onSettings = { showSettings = true },
                         onGlobalSearch = { showGlobalSearch = true },
+                        onQuickAction = { openQuickAction("", null) },
                         openNoteId = pendingNoteId,
                         onOpenNoteHandled = { pendingNoteId = null }
                     )
@@ -496,6 +601,7 @@ fun MainScreen(
                         onThemePicker = { showThemePicker = true },
                         onSettings = { showSettings = true },
                         onGlobalSearch = { showGlobalSearch = true },
+                        onQuickAction = { openQuickAction("", null) },
                         openProjectId = pendingProjectId,
                         onOpenProjectHandled = { pendingProjectId = null }
                     )
@@ -509,6 +615,7 @@ fun MainScreen(
                         onCreateNote = createNoteFromList,
                         onCreateGoal = createGoalFromList,
                         onGlobalSearch = { showGlobalSearch = true },
+                        onQuickAction = { openQuickAction("", null) },
                         openRecipeId = pendingRecipeId,
                         onOpenRecipeHandled = { pendingRecipeId = null }
                     )
@@ -519,6 +626,7 @@ fun MainScreen(
                         viewModel = guideViewModel,
                         onThemePicker = { showThemePicker = true },
                         onSettings = { showSettings = true },
+                        onQuickAction = { openQuickAction("", null) },
                         pendingGuideId = pendingGuideId,
                         onGuideHandled = { pendingGuideId = null }
                     )
@@ -561,6 +669,45 @@ fun MainScreen(
             goals = goals,
             onDismiss = { showFocusDialog = false }
         )
+    }
+
+    if (ocrLoading) {
+        ComicAlertDialog(
+            onDismissRequest = {},
+            title = {
+                Text("Leyendo imagen", style = MaterialTheme.typography.headlineMedium)
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(12.dp))
+                    Text("Reconociendo el texto de la imagen…")
+                }
+            },
+            confirmButton = {},
+            properties = DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false
+            )
+        )
+    }
+
+    if (showQuickAction) {
+        key(quickActionSession) {
+            QuickActionDialog(
+                initialText = quickActionInitialText,
+                initialImageUri = quickActionImageUri,
+                onDismiss = {
+                    showQuickAction = false
+                    quickActionImageUri = null
+                },
+                onExecute = executeQuickAction,
+                onCreateNote = saveQuickNote
+            )
+        }
     }
 
     if (showGlobalSearch) {
@@ -715,6 +862,7 @@ fun MainScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ComicTopBar(
+    onQuickAction: () -> Unit,
     onNotify: () -> Unit,
     onStats: () -> Unit,
     onThemePicker: () -> Unit,
@@ -734,11 +882,9 @@ private fun ComicTopBar(
             actionIconContentColor = comic.onColor(comic.yellow)
         ),
         actions = {
+            QuickActionButton(onClick = onQuickAction)
             IconButton(onClick = onGlobalSearch) {
                 Icon(Icons.Default.Search, contentDescription = "Búsqueda global")
-            }
-            IconButton(onClick = onStats) {
-                Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Estadísticas")
             }
             ThemeQuickButton(onClick = onThemePicker)
             IconButton(onClick = onSettings) {
@@ -748,6 +894,14 @@ private fun ComicTopBar(
                 Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Estadísticas") },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onStats()
+                    }
+                )
                 DropdownMenuItem(
                     text = { Text("Modo enfoque / Pomodoro") },
                     leadingIcon = { Icon(Icons.Default.Star, contentDescription = null) },

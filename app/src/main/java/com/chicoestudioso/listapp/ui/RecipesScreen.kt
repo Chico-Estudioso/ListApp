@@ -84,6 +84,7 @@ import com.chicoestudioso.listapp.ui.components.ComicButton
 import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
 import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
+import com.chicoestudioso.listapp.ui.components.QuickActionButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -110,6 +111,7 @@ fun RecipesScreen(
     onCreateNote: (String, List<String>) -> Unit = { _, _ -> },
     onCreateGoal: (String, List<String>) -> Unit = { _, _ -> },
     onGlobalSearch: () -> Unit = {},
+    onQuickAction: () -> Unit = {},
     openRecipeId: String? = null,
     onOpenRecipeHandled: () -> Unit = {}
 ) {
@@ -254,6 +256,7 @@ fun RecipesScreen(
                     actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
+                    QuickActionButton(onClick = onQuickAction)
                     IconButton(onClick = onGlobalSearch) {
                         Icon(Icons.Default.Search, contentDescription = "Búsqueda global")
                     }

@@ -79,6 +79,7 @@ import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
 import com.chicoestudioso.listapp.ui.components.ComicButton
 import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
+import com.chicoestudioso.listapp.ui.components.QuickActionButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -90,6 +91,7 @@ fun GuidesScreen(
     viewModel: GuideViewModel,
     onThemePicker: () -> Unit = {},
     onSettings: () -> Unit,
+    onQuickAction: () -> Unit = {},
     pendingGuideId: String? = null,
     onGuideHandled: () -> Unit = {}
 ) {
@@ -177,7 +179,8 @@ fun GuidesScreen(
                 importLauncher.launch(arrayOf("text/markdown", "text/plain", "*/*"))
             },
             onThemePicker = onThemePicker,
-            onSettings = onSettings
+            onSettings = onSettings,
+            onQuickAction = onQuickAction
         )
     }
 
@@ -220,7 +223,8 @@ private fun GuideListScreen(
     onNewGuide: () -> Unit,
     onImportMarkdown: () -> Unit,
     onThemePicker: () -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onQuickAction: () -> Unit
 ) {
     val comic = LocalComicColors.current
 
@@ -251,6 +255,7 @@ private fun GuideListScreen(
                     actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
+                    QuickActionButton(onClick = onQuickAction)
                     ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Ajustes")

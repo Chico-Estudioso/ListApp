@@ -68,6 +68,7 @@ import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
 import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
+import com.chicoestudioso.listapp.ui.components.QuickActionButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -89,6 +90,7 @@ fun AiProjectsScreen(
     onThemePicker: () -> Unit,
     onSettings: () -> Unit,
     onGlobalSearch: () -> Unit = {},
+    onQuickAction: () -> Unit = {},
     openProjectId: String? = null,
     onOpenProjectHandled: () -> Unit = {}
 ) {
@@ -174,16 +176,17 @@ fun AiProjectsScreen(
                     actionIconContentColor = comic.onColor(comic.yellow)
                 ),
                 actions = {
+                    QuickActionButton(onClick = onQuickAction)
                     IconButton(onClick = onGlobalSearch) {
                         Icon(Icons.Default.Search, contentDescription = "Búsqueda global")
                     }
-                    TextButton(
-                        onClick = { showTemplates = true },
-                        modifier = Modifier.semantics {
-                            contentDescription = "Plantillas de estructura"
-                        }
-                    ) {
-                        Text("Plantillas", color = comic.onColor(comic.yellow))
+                    IconButton(onClick = { showTemplates = true }) {
+                        Text(
+                            "🧩",
+                            modifier = Modifier.semantics {
+                                contentDescription = "Plantillas de estructura"
+                            }
+                        )
                     }
                     ThemeQuickButton(onClick = onThemePicker)
                     IconButton(onClick = onSettings) {
