@@ -2,6 +2,7 @@ package com.chicoestudioso.listapp
 
 import android.app.Application
 import com.chicoestudioso.listapp.backup.BackupScheduler
+import com.chicoestudioso.listapp.claude.ClaudeUsageScheduler
 import com.chicoestudioso.listapp.focus.FocusManager
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.notifications.ReminderScheduler
@@ -17,5 +18,7 @@ class ListApp : Application() {
         FocusManager.syncFinished(this)
         // Reaplica la copia de seguridad automática si estaba activada.
         BackupScheduler.apply(this)
+        // Restaura las alarmas de reinicio del monitor de Claude Code.
+        ClaudeUsageScheduler.apply(this)
     }
 }

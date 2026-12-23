@@ -18,6 +18,13 @@ con modo oscuro y 5 paletas seleccionables más una personalizada.
 - **Notificación desplegable** (`RemoteViews`) con checkboxes por objetivo.
 - **Recordatorios individuales por objetivo** con acciones **Hecho** y **Posponer 10 min**.
 - **Recordatorio diario** configurable con hora a elegir (WorkManager).
+- **Monitor de uso de Claude Code**: en *Ajustes → Uso de Claude Code* se pegan o importan
+  las credenciales OAuth de Claude Code (`~/.claude/.credentials.json`) y la app consulta el
+  consumo real y compartido de la cuenta (límite de 5 horas, semanal y por modelo). Muestra
+  cuánto porcentaje queda, avisa al alcanzar el 80 %, 95 % y 100 %, programa una alarma
+  exacta para avisar cuando vuelves a tener uso y permite una notificación fija con el uso
+  actual. Las credenciales se guardan cifradas con Android Keystore y no se incluyen en los
+  backups ni en la sincronización web.
 - **Búsqueda** por título, categoría, etiqueta o subtarea.
 - **Etiquetas** por objetivo.
 - **Orden manual arrastrando** (además de prioridad, fecha y título).
@@ -279,6 +286,14 @@ ofrecerá a los usuarios.
 - Las sugerencias de una receta se añaden desde su pestaña *Notas*; el botón *He cocinado esta
   receta* incrementa el contador y guarda la fecha de la última vez.
 - Para añadir el widget: mantén pulsado el escritorio → Widgets → ListApp.
+- **Monitor de Claude Code**: en *Ajustes → Uso de Claude Code* pega o importa el contenido de
+  `~/.claude/.credentials.json` (en Windows, `%USERPROFILE%\.claude\.credentials.json`). Las
+  credenciales se guardan cifradas con Android Keystore y no se incluyen en backups ni en la
+  sincronización web. El consumo se consulta al endpoint OAuth que usa Claude Code (no es una
+  API pública documentada para terceros): si Anthropic cambia el formato, hay límite de
+  peticiones o caduca la sesión, la app lo muestra en Ajustes. El monitor renueva el token con
+  el refresh token estándar de Claude Code; si el Claude Code del PC pide volver a iniciar
+  sesión, vuelve a copiar el archivo de credenciales actualizado.
 - **Acciones rápidas**: el calendario directo pide `READ_CALENDAR`/`WRITE_CALENDAR` la primera
   vez; si no se concede (o no hay calendarios editables), se abre el formulario del calendario
   prellenado. Alarma y temporizador usan los intents estándar (`AlarmClock`), las llamadas abren

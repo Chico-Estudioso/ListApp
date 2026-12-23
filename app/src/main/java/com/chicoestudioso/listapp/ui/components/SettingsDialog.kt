@@ -319,6 +319,9 @@ fun SettingsDialog(
                 }
 
                 Spacer(Modifier.height(16.dp))
+                ClaudeUsageSection()
+
+                Spacer(Modifier.height(16.dp))
                 Text("Apariencia", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
