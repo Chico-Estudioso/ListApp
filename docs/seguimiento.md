@@ -12,7 +12,7 @@
 
 ### Pendiente
 - Probar en dispositivo real con credenciales reales de Claude Code (login, refresco de token, avisos de umbral y notificación de reinicio con permiso de alarmas exactas); comprobar que el refresco de token no interfiere con la sesión del PC.
-- Publicar la release 0.18.0 firmada y con `app-release.apk` cuando el keystore esté disponible.
+- Release 0.18.0 fusionada en `main` (PR #18), firmada con el keystore de siempre (certificado idéntico a 0.17.0) y publicada como release estable con tag `v0.18.0` y `app-release.apk` adjunto.
 - El automatizador tipo SK-Kit queda para una siguiente entrega (módulo de automatizaciones con `AccessibilityService` temporal y contraseña, sin Shizuku).
 - Verificación: 34 tests JUnit en verde (`QuickActionParserTest` 27 + `ClaudeUsageParserTest` 7); `assembleDebug` y `lintDebug` correctos (0 errores, 33 warnings).
 
