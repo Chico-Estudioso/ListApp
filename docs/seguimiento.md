@@ -1,5 +1,22 @@
 # Seguimiento
 
+## 2026-12-24
+
+### Hecho
+- Implementada la pestaña **Repos** (ListApp 0.19.0) para seguir novedades de repositorios de GitHub:
+  - Paquete `repos/`: `RepoModels.kt` (modelos, `RepoLinkParser`, `RepoJson`), `GitHubEventsParser.kt` (releases, tags, PRs, issues, commits y forks; descarta ruido), `GitHubClient.kt` (API REST pública con token opcional y errores en español), `ReposRepository.kt` (preferencias propias `listapp_repos`, token de GitHub y clave de IA cifrados AES/GCM + Android Keystore, contador diario de IA y último error, fuera de backups y sincronización web), `RepoSummarizer.kt` (IA Gemini/Anthropic/OpenAI-compatible con salida JSON en español + fallback local ML Kit translate/language-id y resumen extractivo), `RepoNewsService.kt` (alta con línea base leída, refresco con no vistos, topes de historial, marcar leída/todo leído, borrado y notificación agrupada), `ReposNotifier.kt` (canal `repos_news_channel`, notificación id 4001 que abre Repos), `ReposScheduler.kt`/`RepoNewsWorker.kt` (WorkManager cada 3 h con red) y `RepoNewsViewModel.kt`.
+  - `ui/ReposScreen.kt`: añadir repo por enlace dictado/pegado, actualizar, lista de repos con estado/error/borrado, filtros por repo, tarjetas de novedades con indicador de no leída, «Abrir en GitHub», «Marcar leída» y «Marcar todo leído».
+  - `ui/components/ReposSettingsSection.kt` en *Ajustes → Novedades de repos*: avisos sí/no, token de GitHub opcional, proveedor/modelo/clave/URL base de IA, estado de cifrado y último error de IA.
+  - `MainScreen`: nueva pestaña inferior **Repos** con insignia de no leídas; etiqueta de Proyectos IA acortada a «Proyectos» para que quepan las 6 pestañas. `MainActivity` abre la pestaña Repos al tocar la notificación; `ListApp.onCreate` programa `ReposScheduler`.
+  - Dependencias ML Kit `translate:17.0.3` y `language-id:17.0.6`; tests `RepoNewsTest` (enlaces, parser de eventos, roundtrip JSON, resumen extractivo y parser de respuesta IA).
+  - Documentación actualizada (`README.md`, `AGENTS.md`, `docs/decisiones.md`).
+- Verificación: 39 tests JUnit en verde (`QuickActionParserTest` 27, `ClaudeUsageParserTest` 7 y `RepoNewsTest` 5); `assembleDebug` correcto y `lintDebug` con 0 errores.
+- **Release 0.19.0** fusionada en `main` vía PR, firmada con el keystore de siempre y publicada como release estable `v0.19.0` con `app-release.apk`.
+
+### Pendiente
+- Probar en dispositivo real con repositorios públicos y privados, token de GitHub, proveedores de IA y sin conexión; comprobar la descarga inicial del modelo de traducción local de ML Kit y el aviso agrupado al llegar novedades.
+- Confirmar en la app instalada que el actualizador detecta la 0.19.0.
+
 ## 2026-12-23
 
 ### Hecho

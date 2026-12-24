@@ -1,5 +1,10 @@
 # Balance
 
+## 2026-12-24 (0.19.0)
+- Versión actual del código: `versionCode 19`, `versionName 0.19.0` (release estable publicada con tag `v0.19.0` y `app-release.apk` firmado con el mismo keystore que 0.18.0).
+- **Pestaña Repos**: seguimiento de repositorios de GitHub por enlace, novedades de releases/tags/PRs/issues/commits/forks traducidas y resumidas al español, IA opcional (Gemini/Anthropic/OpenAI-compatible) con plan B local ML Kit y límite diario, token de GitHub opcional para privados, notificación agrupada, insignia de no leídas y ajustes propios; datos y secretos locales cifrados fuera de backups y sincronización web.
+- Verificación: 39 tests JUnit en verde (`QuickActionParserTest` 27, `ClaudeUsageParserTest` 7 y `RepoNewsTest` 5); `assembleDebug` correcto y `lintDebug` con 0 errores.
+
 ## 2026-12-23 (0.18.0)
 - Versión actual del código: `versionCode 18`, `versionName 0.18.0` (release estable publicada con tag `v0.18.0` y `app-release.apk` firmado con el mismo keystore que 0.17.0).
 - **Monitor de uso de Claude Code** en *Ajustes → Uso de Claude Code*: credenciales OAuth de Claude Code cifradas con Android Keystore (fuera de backups/sync), consulta periódica cada 30 min y al abrir la app, avisos al 80/95/100 % de uso, notificación fija opcional con porcentaje restante y alarma de reinicio para avisar cuando vuelve el uso.

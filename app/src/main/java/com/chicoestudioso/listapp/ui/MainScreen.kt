@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,6 +78,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.window.DialogProperties
@@ -103,6 +106,7 @@ import com.chicoestudioso.listapp.data.PortfolioViewModel
 import com.chicoestudioso.listapp.data.RecipeViewModel
 import com.chicoestudioso.listapp.data.SubTask
 import com.chicoestudioso.listapp.notifications.NotificationHelper
+import com.chicoestudioso.listapp.repos.RepoNewsViewModel
 import com.chicoestudioso.listapp.ui.components.FocusDialog
 import com.chicoestudioso.listapp.ui.components.GlobalSearchDialog
 import com.chicoestudioso.listapp.ui.components.GoalCard
@@ -143,9 +147,10 @@ enum class SortMode(val label: String) {
 enum class MainTab(val label: String) {
     GOALS("Objetivos"),
     NOTES("Notas"),
-    AI("Proyectos IA"),
+    AI("Proyectos"),
     RECIPES("Recetas"),
-    GUIDES("Guías")
+    GUIDES("Guías"),
+    REPOS("Repos")
 }
 
 @Composable
@@ -167,12 +172,16 @@ fun MainScreen(
     recipeViewModel: RecipeViewModel = viewModel(),
     guideViewModel: GuideViewModel = viewModel(),
     portfolioViewModel: PortfolioViewModel = viewModel(),
+    repoViewModel: RepoNewsViewModel = viewModel(),
+    openReposRequest: Boolean = false,
+    onOpenReposHandled: () -> Unit = {},
     sharedPayload: SharedPayload? = null,
     onSharedPayloadHandled: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
     val portfolioState by portfolioViewModel.state.collectAsState()
+    val repoState by repoViewModel.state.collectAsState()
     val goals by viewModel.goals.collectAsState()
     val notes by noteViewModel.notes.collectAsState()
     val aiProjects by aiProjectViewModel.projects.collectAsState()
@@ -350,6 +359,13 @@ fun MainScreen(
         }
     }
 
+    LaunchedEffect(openReposRequest) {
+        if (openReposRequest) {
+            tab = MainTab.REPOS
+            onOpenReposHandled()
+        }
+    }
+
     val applyBackup: (BackupData) -> Unit = { imported ->
         viewModel.replaceAll(imported.goals)
         noteViewModel.replaceAll(imported.notes)
@@ -483,35 +499,59 @@ fun MainScreen(
                     selected = tab == MainTab.GOALS,
                     onClick = { tab = MainTab.GOALS },
                     icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
-                    label = { Text(MainTab.GOALS.label) },
+                    label = { Text(MainTab.GOALS.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.NOTES,
                     onClick = { tab = MainTab.NOTES },
                     icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                    label = { Text(MainTab.NOTES.label) },
+                    label = { Text(MainTab.NOTES.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.AI,
                     onClick = { tab = MainTab.AI },
                     icon = { Icon(Icons.Default.Build, contentDescription = null) },
-                    label = { Text(MainTab.AI.label) },
+                    label = { Text(MainTab.AI.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.RECIPES,
                     onClick = { tab = MainTab.RECIPES },
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                    label = { Text(MainTab.RECIPES.label) },
+                    label = { Text(MainTab.RECIPES.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.GUIDES,
                     onClick = { tab = MainTab.GUIDES },
                     icon = { Icon(Icons.Default.Info, contentDescription = null) },
-                    label = { Text(MainTab.GUIDES.label) },
+                    label = { Text(MainTab.GUIDES.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = itemColors
+                )
+                NavigationBarItem(
+                    selected = tab == MainTab.REPOS,
+                    onClick = { tab = MainTab.REPOS },
+                    icon = {
+                        BadgedBox(
+                            badge = {
+                                if (repoState.unreadCount > 0) {
+                                    Badge(
+                                        containerColor = comic.pink,
+                                        contentColor = comic.onColor(comic.pink)
+                                    ) {
+                                        Text(
+                                            if (repoState.unreadCount > 99) "99+" else repoState.unreadCount.toString()
+                                        )
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Default.Notifications, contentDescription = null)
+                        }
+                    },
+                    label = { Text(MainTab.REPOS.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
             }
@@ -637,6 +677,15 @@ fun MainScreen(
                         onQuickAction = { openQuickAction("", null) },
                         pendingGuideId = pendingGuideId,
                         onGuideHandled = { pendingGuideId = null }
+                    )
+                }
+
+                MainTab.REPOS -> {
+                    ReposScreen(
+                        viewModel = repoViewModel,
+                        onThemePicker = { showThemePicker = true },
+                        onSettings = { showSettings = true },
+                        onQuickAction = { openQuickAction("", null) }
                     )
                 }
             }
