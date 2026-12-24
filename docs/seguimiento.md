@@ -1,5 +1,21 @@
 # Seguimiento
 
+## 2026-12-23
+
+### Hecho
+- Implementado el **Monitor de uso de Claude Code** dentro de ListApp (0.18.0):
+  - Paquete `claude/`: `ClaudeUsage` (modelos y parser de credenciales `~/.claude/.credentials.json` + respuesta `/api/oauth/usage`), `ClaudeUsageRepository` (preferencias propias `claude_usage`, credenciales cifradas con AES/GCM y Android Keystore, snapshot de uso y ajustes; fuera de backups y sincronización web), `ClaudeUsageService` (consulta el uso compartido de la cuenta con el token OAuth, refresca el token en `console.anthropic.com/v1/oauth/token` y guarda errores), `ClaudeUsageScheduler` (WorkManager cada 30 min y AlarmManager exacto/inexacto para el reinicio), `ClaudeUsageWorker`, `ClaudeUsageResetReceiver` (alarmas de reinicio + `BOOT_COMPLETED`/`MY_PACKAGE_REPLACED`) y `ClaudeUsageNotifier` (canal `claude_usage_channel`, avisos al 80/95/100 % de uso, notificación al reiniciarse el límite y notificación fija opcional con el porcentaje restante).
+  - `ui/components/ClaudeUsageSection.kt` dentro de *Ajustes → Uso de Claude Code*: pegar o importar credenciales, activar/desactivar monitor, ver porcentajes restantes de 5 horas/semanal y por modelo, actualizar ahora, mostrar notificación de uso y configurar avisos/alarmas exactas.
+  - Manifest: `RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM` y receiver del monitor. `ListApp` reaplica el scheduler al arrancar; `MainScreen` refresca al abrir si el dato tiene más de 5 minutos.
+  - Tests JUnit de `ClaudeUsageParser` (credenciales, ventanas de uso, resets en ISO/epoch y roundtrip JSON) y dependencia de test `org.json:json:20240303`.
+  - Documentación actualizada (`README.md`, `AGENTS.md`, `docs/decisiones.md`).
+
+### Pendiente
+- Probar en dispositivo real con credenciales reales de Claude Code (login, refresco de token, avisos de umbral y notificación de reinicio con permiso de alarmas exactas); comprobar que el refresco de token no interfiere con la sesión del PC.
+- Publicar la release 0.18.0 firmada y con `app-release.apk` cuando el keystore esté disponible.
+- El automatizador tipo SK-Kit queda para una siguiente entrega (módulo de automatizaciones con `AccessibilityService` temporal y contraseña, sin Shizuku).
+- Verificación: 34 tests JUnit en verde (`QuickActionParserTest` 27 + `ClaudeUsageParserTest` 7); `assembleDebug` y `lintDebug` correctos (0 errores, 33 warnings).
+
 ## 2026-12-22
 
 ### Hecho

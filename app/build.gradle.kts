@@ -22,8 +22,8 @@ android {
         applicationId = "com.chicoestudioso.listapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.17.0"
+        versionCode = 18
+        versionName = "0.18.0"
     }
 
     signingConfigs {
@@ -79,6 +79,7 @@ dependencies {
     implementation(libs.mlkit.text.recognition)
 
     testImplementation(libs.junit)
+    testImplementation(libs.json)
 
     debugImplementation(libs.androidx.ui.tooling)
 }

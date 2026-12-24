@@ -84,6 +84,8 @@ import com.chicoestudioso.listapp.actions.OcrHelper
 import com.chicoestudioso.listapp.actions.QuickAction
 import com.chicoestudioso.listapp.actions.QuickActionExecutor
 import com.chicoestudioso.listapp.actions.SharedPayload
+import com.chicoestudioso.listapp.claude.ClaudeUsageRepository
+import com.chicoestudioso.listapp.claude.ClaudeUsageService
 import com.chicoestudioso.listapp.data.AiProjectViewModel
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.data.AppSettings
@@ -339,6 +341,12 @@ fun MainScreen(
         val info = runCatching { AppUpdater.checkForUpdate(context) }.getOrNull()
         if (info != null && AppSettings.dismissedUpdateTag(context) != info.tag) {
             autoUpdateInfo = info
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (ClaudeUsageRepository.isEnabled(context)) {
+            runCatching { ClaudeUsageService.refreshIfStale(context, 5 * 60_000L) }
         }
     }
 
