@@ -1,7 +1,7 @@
 # Balance
 
 ## 2026-12-23 (0.18.0)
-- Versión actual del código: `versionCode 18`, `versionName 0.18.0` (release pendiente de firmar/publicar).
+- Versión actual del código: `versionCode 18`, `versionName 0.18.0` (release estable publicada con tag `v0.18.0` y `app-release.apk` firmado con el mismo keystore que 0.17.0).
 - **Monitor de uso de Claude Code** en *Ajustes → Uso de Claude Code*: credenciales OAuth de Claude Code cifradas con Android Keystore (fuera de backups/sync), consulta periódica cada 30 min y al abrir la app, avisos al 80/95/100 % de uso, notificación fija opcional con porcentaje restante y alarma de reinicio para avisar cuando vuelve el uso.
 - Verificación: 34 tests JUnit en verde (27 de `QuickActionParserTest` + 7 de `ClaudeUsageParserTest`); `assembleDebug` correcto y `lintDebug` con 0 errores (33 warnings).
 
