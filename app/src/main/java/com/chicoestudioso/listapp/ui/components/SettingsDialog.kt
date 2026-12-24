@@ -322,6 +322,9 @@ fun SettingsDialog(
                 ClaudeUsageSection()
 
                 Spacer(Modifier.height(16.dp))
+                ReposSettingsSection()
+
+                Spacer(Modifier.height(16.dp))
                 Text("Apariencia", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

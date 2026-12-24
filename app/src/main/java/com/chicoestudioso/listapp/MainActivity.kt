@@ -26,6 +26,7 @@ import com.chicoestudioso.listapp.actions.SharedPayload
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.GoalViewModel
+import com.chicoestudioso.listapp.repos.ReposNotifier
 import com.chicoestudioso.listapp.ui.MainScreen
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.ListAppTheme
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private val goalViewModel: GoalViewModel by viewModels()
 
     private var pendingShare by mutableStateOf<SharedPayload?>(null)
+    private var pendingOpenRepos by mutableStateOf(false)
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         pendingShare = parseSharedPayload(intent)
+        pendingOpenRepos = parseOpenRepos(intent)
         askNotificationPermission()
         setContent {
             val context = LocalContext.current
@@ -102,6 +105,8 @@ class MainActivity : ComponentActivity() {
                             AppSettings.setAccessibility(context, newLargeText, newHighContrast)
                         },
                         viewModel = goalViewModel,
+                        openReposRequest = pendingOpenRepos,
+                        onOpenReposHandled = { pendingOpenRepos = false },
                         sharedPayload = pendingShare,
                         onSharedPayloadHandled = { pendingShare = null }
                     )
@@ -120,7 +125,12 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         parseSharedPayload(intent)?.let { pendingShare = it }
+        if (parseOpenRepos(intent)) pendingOpenRepos = true
     }
+
+    /** True si se abrió la app desde la notificación de novedades de repos. */
+    private fun parseOpenRepos(intent: Intent?): Boolean =
+        intent?.getBooleanExtra(ReposNotifier.EXTRA_OPEN_REPOS, false) == true
 
     /** Lee texto o imagen compartidos con ListApp desde otra app. */
     private fun parseSharedPayload(intent: Intent?): SharedPayload? {

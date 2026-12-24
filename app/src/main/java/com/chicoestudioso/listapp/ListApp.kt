@@ -6,6 +6,7 @@ import com.chicoestudioso.listapp.claude.ClaudeUsageScheduler
 import com.chicoestudioso.listapp.focus.FocusManager
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.notifications.ReminderScheduler
+import com.chicoestudioso.listapp.repos.ReposScheduler
 
 class ListApp : Application() {
 
@@ -20,5 +21,7 @@ class ListApp : Application() {
         BackupScheduler.apply(this)
         // Restaura las alarmas de reinicio del monitor de Claude Code.
         ClaudeUsageScheduler.apply(this)
+        // Programa la consulta periódica de novedades de repositorios.
+        ReposScheduler.apply(this)
     }
 }

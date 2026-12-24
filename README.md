@@ -25,6 +25,18 @@ con modo oscuro y 5 paletas seleccionables más una personalizada.
   exacta para avisar cuando vuelves a tener uso y permite una notificación fija con el uso
   actual. Las credenciales se guardan cifradas con Android Keystore y no se incluyen en los
   backups ni en la sincronización web.
+- **Repos** (pestaña *Repos*): añade repositorios de GitHub pegando o dictando su enlace
+  (`https://github.com/usuario/repo`, `usuario/repo` o URL SSH). La app consulta la actividad
+  del repositorio cada pocas horas (y al abrir la pestaña o pulsar actualizar) y muestra
+  **releases, etiquetas, pull requests, issues, commits y forks** traducidos y resumidos al
+  español, ignorando estrellas, ramas, sincronizaciones y comentarios. Los textos se traducen
+  y resumen con **IA opcional** (Gemini, Anthropic u OpenAI-compatible, con límite diario) o,
+  sin clave o si la IA falla, con **traducción local ML Kit** y resumen extractivo gratis.
+  Los eventos nuevos se marcan sin leer (contador en la pestaña), se agrupan en una
+  **notificación** que abre la pestaña Repos y se pueden marcar como leídos. Admite un **token
+  de GitHub opcional** (cifrado) para repos privados y más margen de peticiones; los
+  repositorios, novedades y claves se guardan solo en el móvil y quedan fuera de backups y
+  sincronización web.
 - **Búsqueda** por título, categoría, etiqueta o subtarea.
 - **Etiquetas** por objetivo.
 - **Orden manual arrastrando** (además de prioridad, fecha y título).
@@ -232,6 +244,12 @@ ofrecerá a los usuarios.
     directa con `CalendarContract` y fallback a `ACTION_INSERT`), `OcrHelper` (ML Kit local),
     `SharedPayload` (texto/imagen compartida) y `AppTargets` (catálogo de apps frecuentes).
   - `audio/AudioRecorder.kt`: grabación de voz en `.m4a` dentro del almacenamiento interno.
+  - `repos/`: novedades de repositorios de GitHub (`RepoModels`, `GitHubEventsParser`,
+    `GitHubClient`, `ReposRepository` con token y clave de IA cifrados con Android Keystore,
+    `RepoSummarizer` con IA opcional + ML Kit local, `RepoNewsService`, `ReposNotifier`,
+    `ReposScheduler`/`RepoNewsWorker` y `RepoNewsViewModel`).
+  - `claude/`: monitor de uso de Claude Code (credenciales cifradas, consulta periódica,
+    avisos de umbral y de reinicio).
   - `data/TextToMarkdown.kt`: conversor genérico de texto plano a Markdown (`TextToMarkdown.convert`).
   - `ui/components/LinkifiedText.kt`: texto con detección de URLs y enlaces pulsables; `MarkdownConverterDialog.kt`: diálogo de conversión y copiado.
   - `focus/`: `FocusManager`/`FocusWorker` (modo enfoque/Pomodoro persistente con WorkManager).
@@ -241,9 +259,9 @@ ofrecerá a los usuarios.
     `GoalReminderScheduler`/`GoalReminderWorker` y `ReminderScheduler`/`ReminderWorker`
     (recordatorio diario).
   - `widget/GoalsWidgetProvider.kt`: widget de inicio.
-  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos IA/Recetas/Guías),
+  - `ui/`: `MainScreen` (pestañas Objetivos/Notas/Proyectos/Recetas/Guías/Repos),
     `NotesScreen`, `AiProjectsScreen`, `AiTemplatesScreen`, `RecipesScreen`,
-    `MealPlannerScreen`, `GuidesScreen`, `ForumScreen` (cuenta web y foro ListApp),
+    `MealPlannerScreen`, `GuidesScreen`, `ReposScreen`, `ForumScreen` (cuenta web y foro ListApp),
     `StatsScreen`, `components/` (tarjeta, editores,
     detalle de receta con páginas y fotos, subtareas, adjuntos, `DictationButton`
     reutilizable, renderizador `MarkdownText`, ajustes, selector de colores, búsqueda
@@ -300,6 +318,17 @@ ofrecerá a los usuarios.
   el marcador (`ACTION_DIAL`, nunca marcan solas) y la apertura de apps usa paquetes conocidos o
   la búsqueda en el launcher, sin `QUERY_ALL_PACKAGES`. El OCR de imágenes compartidas usa ML Kit
   con el modelo latino empaquetado (funciona sin conexión y aumenta el tamaño del APK).
+- **Repos**: en la pestaña *Repos* pega o dicta el enlace de un repositorio de GitHub y pulsa
+  *Añadir repositorio*. Al añadirlo se guardan sus últimas novedades como leídas para no recibir
+  avisos antiguos; las novedades posteriores aparecen sin leer y se notifican agrupadas. En
+  *Ajustes → Novedades de repos* puedes activar/desactivar los avisos, guardar un **token de
+  GitHub** de solo lectura (necesario para repos privados y recomendable para evitar el límite
+  anónimo) y configurar la **IA opcional** para traducir/resumir: elige proveedor
+  (Gemini/Anthropic/OpenAI-compatible), modelo y clave de API. Sin clave se usa la traducción
+  local de ML Kit (puede descargar el modelo de inglés→español la primera vez que se use) y un
+  resumen extractivo. El contador diario de IA es de 20 llamadas y, si se agota o falla, se
+  vuelve automáticamente al plan local. Los datos y secretos de Repos son solo locales, no se
+  incluyen en backups ni en la sincronización web.
 - **Cuenta web / foro ListApp**: la sesión usa la API key pública del proyecto Firebase del
   portfolio (con cabecera `Referer` a `https://portfolio-maurosh.web.app/` por la restricción
   de la key) y las reglas de Firestore. Los hilos creados desde la app nacen pendientes de
