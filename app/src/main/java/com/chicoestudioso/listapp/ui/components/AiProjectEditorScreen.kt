@@ -86,6 +86,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -411,6 +413,7 @@ fun AiProjectEditorScreen(
                     )
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -426,6 +429,7 @@ fun AiProjectEditorScreen(
                     )
                 },
                 minLines = 3,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -456,6 +460,7 @@ fun AiProjectEditorScreen(
                     )
                 },
                 minLines = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -526,6 +531,7 @@ fun AiProjectEditorScreen(
                         )
                     },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -566,6 +572,7 @@ fun AiProjectEditorScreen(
                         )
                     },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -640,6 +647,7 @@ fun AiProjectEditorScreen(
                         )
                     },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -730,6 +738,7 @@ fun AiProjectEditorScreen(
                             fieldDescription = "la nueva transcripción"
                         )
                     },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -893,6 +902,7 @@ fun AiProjectEditorScreen(
                         )
                     },
                     minLines = 4,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
             },

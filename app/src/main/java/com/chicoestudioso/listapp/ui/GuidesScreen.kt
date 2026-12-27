@@ -84,6 +84,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -308,6 +309,7 @@ private fun GuideListScreen(
                         }
                     },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -682,6 +684,7 @@ private fun GuideEditorScreen(
                         fieldDescription = "el título de la guía"
                     )
                 },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
@@ -697,6 +700,7 @@ private fun GuideEditorScreen(
                         fieldDescription = "el tema de la guía"
                     )
                 },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
@@ -712,6 +716,7 @@ private fun GuideEditorScreen(
                         fieldDescription = "el resumen de la guía"
                     )
                 },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
@@ -720,6 +725,7 @@ private fun GuideEditorScreen(
                 label = { Text("Etiquetas (separadas por comas)") },
                 placeholder = { Text("firebase, hosting, deploy") },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
@@ -784,6 +790,7 @@ private fun GuideEditorScreen(
                             fieldDescription = "el contenido Markdown de la guía"
                         )
                     },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(

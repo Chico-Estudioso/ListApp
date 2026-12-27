@@ -54,6 +54,8 @@ import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.comicShadow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 private val quickExamples: List<Pair<String, String>> = listOf(
     "Alarma 7:30" to "Alarma a las 7:30",
@@ -224,6 +226,7 @@ fun QuickActionDialog(
                     },
                     minLines = 2,
                     maxLines = 4,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))

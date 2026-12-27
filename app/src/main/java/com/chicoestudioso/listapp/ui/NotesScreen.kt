@@ -74,6 +74,7 @@ import com.chicoestudioso.listapp.ui.components.QuickActionButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 enum class NoteFilter(val label: String) {
     ALL("Todas"),
@@ -250,6 +251,7 @@ fun NotesScreen(
                     }
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)

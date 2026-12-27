@@ -72,6 +72,8 @@ import com.chicoestudioso.listapp.ui.components.QuickActionButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 enum class AiProjectFilter(val label: String, val status: AiProjectStatus?) {
     ALL("Todos", null),
@@ -227,6 +229,7 @@ fun AiProjectsScreen(
                     }
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)

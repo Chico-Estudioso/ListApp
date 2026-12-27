@@ -77,6 +77,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -289,6 +290,7 @@ fun NoteEditorScreen(
                     )
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -321,6 +323,7 @@ fun NoteEditorScreen(
                         )
                     },
                     minLines = 2,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -336,6 +339,7 @@ fun NoteEditorScreen(
                             )
                         },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))
@@ -402,6 +406,7 @@ fun NoteEditorScreen(
                         )
                     },
                     minLines = 8,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -450,6 +455,7 @@ fun NoteEditorScreen(
                     onValueChange = { tagInput = it },
                     label = { Text("Añadir etiqueta") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))

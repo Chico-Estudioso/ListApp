@@ -55,19 +55,45 @@ object GitHubEventsParser {
             "closed" -> if (merged) "mergeada" else "cerrada"
             else -> return null
         }
-        val number = pr.optInt("number", 0)
-        val title = pr.text("title").ifBlank { "Pull request #$number" }
+        val number = pr.optInt("number", 0).takeIf { it > 0 } ?: payload.optInt("number", 0)
+        val title = pr.text("title").ifBlank {
+            if (number > 0) "Pull request #$number" else "Pull request"
+        }
+        val url = pr.text("html_url").ifBlank {
+            if (number > 0) "https://github.com/$repoFullName/pull/$number" else "https://github.com/$repoFullName/pulls"
+        }
         return RepoRawEvent(
             eventId = eventId,
             kind = RepoEventKind.PULL_REQUEST,
             actionLabel = actionLabel,
             headline = title,
             details = pr.text("body"),
-            url = pr.text("html_url").ifBlank { "https://github.com/$repoFullName/pull/$number" },
+            url = url,
             actor = actor,
             createdAtMillis = createdAt
         )
     }
+
+    private val PR_URL_NUMBER_REGEX = Regex("/pulls?/(\\d+)(?:[/?#]|$)")
+    private val PLACEHOLDER_PR_TITLE_REGEX = Regex("^Pull request #\\d+$")
+
+    fun extractPullRequestNumber(url: String): Int? =
+        PR_URL_NUMBER_REGEX.find(url)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 }
+
+    fun isPlaceholderPullRequestTitle(title: String): Boolean =
+        PLACEHOLDER_PR_TITLE_REGEX.matches(title.trim())
+
+    fun needsPullRequestEnrichment(event: RepoRawEvent): Boolean {
+        if (event.kind != RepoEventKind.PULL_REQUEST) return false
+        return event.details.isBlank() || isPlaceholderPullRequestTitle(event.headline)
+    }
+
+    fun mergePullRequestDetails(event: RepoRawEvent, info: GitHubPullRequestInfo): RepoRawEvent =
+        event.copy(
+            headline = info.title.trim().ifBlank { event.headline },
+            details = info.body.trim().ifBlank { event.details },
+            url = info.htmlUrl.trim().ifBlank { event.url }
+        )
 
     private fun parseIssue(
         eventId: String,

@@ -23,6 +23,8 @@ object RepoNewsService {
     private const val MAX_BASELINE_EVENTS = 5
     private const val MAX_NEW_EVENTS_PER_CHECK = 20
     private const val MAX_SEEN_IDS = 150
+    private const val MAX_ANON_PR_FETCHES = 5
+    private const val MAX_BACKFILL_PRS_PER_REFRESH = 5
 
     suspend fun addRepo(context: Context, input: String): WatchedRepo = mutex.withLock {
         val app = context.applicationContext
@@ -40,7 +42,7 @@ object RepoNewsService {
         }
         val now = System.currentTimeMillis()
         val events = GitHubClient.fetchEvents(canonical.fullName, token)
-        val baseline = events.take(MAX_BASELINE_EVENTS)
+        val baseline = enrichPullRequests(canonical.fullName, events.take(MAX_BASELINE_EVENTS), token)
         val summaries = summarizeEvents(app, baseline)
         val items = baseline.map { raw ->
             toNewsItem(canonical.fullName, raw, summaries[raw.eventId], read = true, now = now)
@@ -78,11 +80,13 @@ object RepoNewsService {
                 val seen = repo.seenEventIds.toSet()
                 val unseen = events.filter { it.eventId !in seen }
                 val baseline = repo.lastCheckedAtMillis <= 0L
-                val selected = if (baseline) {
+                val rawSelected = if (baseline) {
                     unseen.take(MAX_BASELINE_EVENTS)
                 } else {
                     unseen.take(MAX_NEW_EVENTS_PER_CHECK)
                 }
+                val prCache = mutableMapOf<Int, GitHubPullRequestInfo?>()
+                val selected = enrichPullRequests(repo.fullName, rawSelected, token, prCache)
                 val summaries = summarizeEvents(app, selected)
                 val now = System.currentTimeMillis()
                 selected.forEach { raw ->
@@ -95,6 +99,9 @@ object RepoNewsService {
                     )
                     newsById[item.id] = item
                     if (!baseline) newUnread.add(item)
+                }
+                if (!token.isNullOrBlank()) {
+                    backfillPlaceholderPullRequests(app, repo.fullName, token, newsById, prCache)
                 }
                 repo.copy(
                     lastCheckedAtMillis = now,
@@ -210,6 +217,93 @@ object RepoNewsService {
             read = read,
             aiGenerated = finalSummary.aiGenerated
         )
+    }
+
+    private suspend fun enrichPullRequests(
+        repoFullName: String,
+        events: List<RepoRawEvent>,
+        token: String?,
+        cache: MutableMap<Int, GitHubPullRequestInfo?> = mutableMapOf()
+    ): List<RepoRawEvent> {
+        val maxFetches = if (token.isNullOrBlank()) MAX_ANON_PR_FETCHES else Int.MAX_VALUE
+        var fetchCount = 0
+        return events.map { event ->
+            if (!GitHubEventsParser.needsPullRequestEnrichment(event)) return@map event
+            val number = GitHubEventsParser.extractPullRequestNumber(event.url) ?: return@map event
+            val info = if (cache.containsKey(number)) {
+                cache[number]
+            } else if (fetchCount < maxFetches) {
+                fetchCount++
+                try {
+                    GitHubClient.fetchPullRequest(repoFullName, number, token)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }.also { cache[number] = it }
+            } else {
+                null
+            }
+            if (info != null) GitHubEventsParser.mergePullRequestDetails(event, info) else event
+        }
+    }
+
+    private suspend fun backfillPlaceholderPullRequests(
+        context: Context,
+        repoFullName: String,
+        token: String,
+        newsById: MutableMap<String, RepoNewsItem>,
+        cache: MutableMap<Int, GitHubPullRequestInfo?>
+    ) {
+        val candidates = newsById.values
+            .filter { item ->
+                item.repoFullName == repoFullName &&
+                    item.kind == RepoEventKind.PULL_REQUEST &&
+                    item.summary.isBlank() &&
+                    GitHubEventsParser.isPlaceholderPullRequestTitle(item.title)
+            }
+            .sortedByDescending { it.createdAtMillis }
+            .take(MAX_BACKFILL_PRS_PER_REFRESH)
+        if (candidates.isEmpty()) return
+
+        val syntheticEvents = candidates.mapNotNull { item ->
+            val number = GitHubEventsParser.extractPullRequestNumber(item.url) ?: return@mapNotNull null
+            val info = if (cache.containsKey(number)) {
+                cache[number]
+            } else {
+                try {
+                    GitHubClient.fetchPullRequest(repoFullName, number, token)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }.also { cache[number] = it }
+            } ?: return@mapNotNull null
+            item to RepoRawEvent(
+                eventId = item.eventId,
+                kind = item.kind,
+                actionLabel = item.actionLabel,
+                headline = info.title.trim().ifBlank { item.title },
+                details = info.body.trim(),
+                url = info.htmlUrl.trim().ifBlank { item.url },
+                actor = item.actor,
+                createdAtMillis = item.createdAtMillis
+            )
+        }
+        if (syntheticEvents.isEmpty()) return
+
+        val summaries = summarizeEvents(context, syntheticEvents.map { it.second })
+        syntheticEvents.forEach { (existing, raw) ->
+            val summary = summaries[raw.eventId]
+            val fallbackTitle = raw.headline.take(140).ifBlank { existing.title }
+            val fallbackSummary = RepoSummaryText.extractiveSummary(raw.details)
+            newsById[existing.id] = existing.copy(
+                title = summary?.title?.ifBlank { fallbackTitle } ?: fallbackTitle,
+                summary = summary?.summary?.ifBlank { fallbackSummary } ?: fallbackSummary,
+                url = raw.url,
+                aiGenerated = summary?.aiGenerated ?: existing.aiGenerated
+            )
+        }
     }
 
     private fun prune(news: List<RepoNewsItem>): List<RepoNewsItem> =

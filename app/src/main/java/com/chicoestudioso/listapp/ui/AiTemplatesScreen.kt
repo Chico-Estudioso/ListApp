@@ -68,6 +68,8 @@ import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
 import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import java.util.UUID
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -368,6 +370,7 @@ private fun AiTemplateEditorScreen(
                     )
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
@@ -401,6 +404,7 @@ private fun AiTemplateEditorScreen(
                     )
                 },
                 minLines = 14,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 260.dp)

@@ -50,6 +50,8 @@ import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import java.util.UUID
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -211,6 +213,7 @@ fun RecipeEditorScreen(
                     )
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -226,6 +229,7 @@ fun RecipeEditorScreen(
                     )
                 },
                 minLines = 2,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -235,6 +239,7 @@ fun RecipeEditorScreen(
                     onValueChange = { servings = it },
                     label = { Text("Porciones") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
@@ -242,6 +247,7 @@ fun RecipeEditorScreen(
                     onValueChange = { difficulty = it },
                     label = { Text("Dificultad") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -252,6 +258,7 @@ fun RecipeEditorScreen(
                     label = { Text("Preparación") },
                     placeholder = { Text("15 min") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
@@ -260,6 +267,7 @@ fun RecipeEditorScreen(
                     label = { Text("Cocción") },
                     placeholder = { Text("30 min") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -310,6 +318,7 @@ fun RecipeEditorScreen(
                         )
                     },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -419,6 +428,7 @@ private fun EditableListSection(
                 )
             },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(6.dp))

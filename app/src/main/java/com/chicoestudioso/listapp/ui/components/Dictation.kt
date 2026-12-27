@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -39,7 +42,8 @@ import java.util.Locale
  *
  * Colócalo como `trailingIcon` del `OutlinedTextField` correspondiente: inicia el
  * reconocedor del sistema en la propia app, va mostrando el texto provisional en el
- * campo y, al terminar, inserta el resultado corregido con el vocabulario de dictado.
+ * campo y mantiene la escucha abierta durante pausas naturales (hasta 15 segundos de
+ * silencio) antes de finalizar.
  */
 @Composable
 fun DictationButton(
@@ -128,13 +132,60 @@ fun DictationButton(
 
 private class DictationController(private val context: Context) {
 
+    private companion object {
+        const val SILENCE_TIMEOUT_MS = 15_000L
+        const val MIN_SPEECH_LENGTH_MS = 15_000L
+        const val POSSIBLY_COMPLETE_SILENCE_MS = 12_000L
+        const val COMPLETE_SILENCE_MS = 15_000L
+        const val RESTART_DELAY_MS = 200L
+        const val BUSY_RETRY_DELAY_MS = 400L
+        const val STOP_FINISH_TIMEOUT_MS = 1_500L
+        const val MAX_BUSY_RETRIES = 3
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
-    private var baseText: String = ""
+    private var committedText: String = ""
     private var latestPartial: String = ""
     private var active: Boolean = false
+    private var userStopped: Boolean = false
+    private var hasHeardAnySpeech: Boolean = false
+    private var restartScheduled: Boolean = false
+    private var silenceDeadlineMs: Long = 0L
+    private var busyRetries: Int = 0
     private var onTextChange: ((String) -> Unit)? = null
     private var onStateChange: ((Boolean) -> Unit)? = null
     private var onError: ((String) -> Unit)? = null
+
+    private val silenceTimeoutRunnable: Runnable = object : Runnable {
+        override fun run() {
+            if (!active) return
+            val remaining = remainingSilenceMs()
+            if (remaining > 0L) {
+                handler.postDelayed(this, remaining)
+                return
+            }
+            commitPendingPartial()
+            finishSession(showNoSpeechError = !hasHeardAnySpeech)
+        }
+    }
+
+    private val stopTimeoutRunnable = Runnable {
+        if (!active) return@Runnable
+        commitPendingPartial()
+        finishSession(showNoSpeechError = false)
+    }
+
+    private val restartRunnable = Runnable {
+        restartScheduled = false
+        if (!active || userStopped) return@Runnable
+        if (remainingSilenceMs() <= 0L) {
+            commitPendingPartial()
+            finishSession(showNoSpeechError = !hasHeardAnySpeech)
+            return@Runnable
+        }
+        startListeningInternal()
+    }
 
     fun start(
         initialText: String,
@@ -143,40 +194,45 @@ private class DictationController(private val context: Context) {
         onError: (String) -> Unit
     ) {
         if (active) return
-        baseText = initialText
+        committedText = initialText
         latestPartial = ""
+        userStopped = false
+        hasHeardAnySpeech = false
+        restartScheduled = false
+        busyRetries = 0
         this.onTextChange = onTextChange
         this.onStateChange = onStateChange
         this.onError = onError
-        val speechRecognizer = recognizer ?: runCatching {
-            SpeechRecognizer.createSpeechRecognizer(context).also {
-                it.setRecognitionListener(listener)
-                recognizer = it
-            }
-        }.getOrNull()
-        if (speechRecognizer == null) {
-            onError("No se pudo iniciar el reconocimiento de voz")
-            return
-        }
         active = true
         onStateChange(true)
-        runCatching {
-            speechRecognizer.startListening(buildDictationIntent(context))
-        }.onFailure { error ->
-            active = false
-            onStateChange(false)
-            onError("No se pudo iniciar el dictado: ${error.message ?: "error desconocido"}")
-        }
+        resetSilenceTimer()
+        startListeningInternal()
     }
 
     fun stop() {
-        if (active) {
-            runCatching { recognizer?.stopListening() }
+        if (!active) return
+        userStopped = true
+        handler.removeCallbacks(silenceTimeoutRunnable)
+        if (restartScheduled) {
+            handler.removeCallbacks(restartRunnable)
+            restartScheduled = false
+            commitPendingPartial()
+            finishSession(showNoSpeechError = false)
+            return
         }
+        handler.removeCallbacks(stopTimeoutRunnable)
+        handler.postDelayed(stopTimeoutRunnable, STOP_FINISH_TIMEOUT_MS)
+        runCatching { recognizer?.stopListening() }
     }
 
     fun destroy() {
         active = false
+        userStopped = false
+        restartScheduled = false
+        busyRetries = 0
+        handler.removeCallbacks(silenceTimeoutRunnable)
+        handler.removeCallbacks(restartRunnable)
+        handler.removeCallbacks(stopTimeoutRunnable)
         runCatching { recognizer?.cancel() }
         runCatching { recognizer?.destroy() }
         recognizer = null
@@ -185,47 +241,165 @@ private class DictationController(private val context: Context) {
         onError = null
     }
 
-    private fun appendToBase(text: String): String {
-        if (baseText.isEmpty()) return text
-        if (baseText.last().isWhitespace()) return baseText + text
-        return "$baseText $text"
+    private fun startListeningInternal() {
+        val speechRecognizer = recognizer ?: runCatching {
+            SpeechRecognizer.createSpeechRecognizer(context).also {
+                it.setRecognitionListener(listener)
+                recognizer = it
+            }
+        }.getOrNull()
+        if (speechRecognizer == null) {
+            val callback = onError
+            finishSession(showNoSpeechError = false)
+            callback?.invoke("No se pudo iniciar el reconocimiento de voz")
+            return
+        }
+        runCatching {
+            speechRecognizer.startListening(buildDictationIntent(context))
+        }.onFailure { error ->
+            val callback = onError
+            finishSession(showNoSpeechError = false)
+            callback?.invoke("No se pudo iniciar el dictado: ${error.message ?: "error desconocido"}")
+        }
+    }
+
+    private fun remainingSilenceMs(): Long = silenceDeadlineMs - SystemClock.elapsedRealtime()
+
+    private fun resetSilenceTimer() {
+        silenceDeadlineMs = SystemClock.elapsedRealtime() + SILENCE_TIMEOUT_MS
+        handler.removeCallbacks(silenceTimeoutRunnable)
+        handler.postDelayed(silenceTimeoutRunnable, SILENCE_TIMEOUT_MS)
+    }
+
+    private fun scheduleRestart(delayMs: Long) {
+        if (restartScheduled || userStopped || !active) return
+        if (remainingSilenceMs() <= 0L) {
+            commitPendingPartial()
+            finishSession(showNoSpeechError = !hasHeardAnySpeech)
+            return
+        }
+        restartScheduled = true
+        handler.removeCallbacks(restartRunnable)
+        handler.postDelayed(restartRunnable, delayMs)
+    }
+
+    private fun commitPendingPartial() {
+        val pending = latestPartial.trim()
+        if (pending.isNotBlank()) {
+            val corrected = DictationVocabulary.applyCorrections(
+                pending,
+                AppSettings.dictationVocabulary(context)
+            )
+            committedText = appendTo(committedText, corrected)
+            latestPartial = ""
+            hasHeardAnySpeech = true
+            onTextChange?.invoke(committedText)
+        }
+    }
+
+    private fun finishSession(showNoSpeechError: Boolean) {
+        if (!active) return
+        active = false
+        userStopped = false
+        restartScheduled = false
+        busyRetries = 0
+        handler.removeCallbacks(silenceTimeoutRunnable)
+        handler.removeCallbacks(restartRunnable)
+        handler.removeCallbacks(stopTimeoutRunnable)
+        runCatching { recognizer?.cancel() }
+        onTextChange?.invoke(committedText)
+        onStateChange?.invoke(false)
+        if (showNoSpeechError) {
+            onError?.invoke(errorMessage(SpeechRecognizer.ERROR_SPEECH_TIMEOUT))
+        }
+    }
+
+    private fun appendTo(base: String, text: String): String {
+        if (base.isEmpty()) return text
+        if (base.last().isWhitespace()) return base + text
+        return "$base $text"
     }
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) = Unit
-        override fun onBeginningOfSpeech() = Unit
+        override fun onReadyForSpeech(params: Bundle?) {
+            busyRetries = 0
+        }
+
+        override fun onBeginningOfSpeech() {
+            if (active && !userStopped) {
+                resetSilenceTimer()
+            }
+        }
+
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
         override fun onEndOfSpeech() = Unit
 
         override fun onError(error: Int) {
             if (!active) return
-            active = false
-            onTextChange?.invoke(baseText)
-            onStateChange?.invoke(false)
-            onError?.invoke(errorMessage(error))
+            if (userStopped) {
+                commitPendingPartial()
+                finishSession(showNoSpeechError = false)
+                return
+            }
+            when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH,
+                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
+                    commitPendingPartial()
+                    if (remainingSilenceMs() > 0L) {
+                        scheduleRestart(RESTART_DELAY_MS)
+                    } else {
+                        finishSession(showNoSpeechError = !hasHeardAnySpeech)
+                    }
+                }
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {
+                    if (busyRetries < MAX_BUSY_RETRIES && remainingSilenceMs() > 0L) {
+                        busyRetries++
+                        runCatching { recognizer?.cancel() }
+                        scheduleRestart(BUSY_RETRY_DELAY_MS)
+                    } else {
+                        val callback = onError
+                        commitPendingPartial()
+                        finishSession(showNoSpeechError = false)
+                        callback?.invoke(errorMessage(error))
+                    }
+                }
+                else -> {
+                    val callback = onError
+                    commitPendingPartial()
+                    finishSession(showNoSpeechError = false)
+                    callback?.invoke(errorMessage(error))
+                }
+            }
         }
 
         override fun onResults(results: Bundle?) {
             if (!active) return
-            active = false
+            busyRetries = 0
             val recognised = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.firstOrNull()
                 ?.trim()
                 .orEmpty()
                 .ifBlank { latestPartial }
-            val finalText = if (recognised.isBlank()) {
-                baseText
-            } else {
+            latestPartial = ""
+            if (recognised.isNotBlank()) {
                 val corrected = DictationVocabulary.applyCorrections(
                     recognised,
                     AppSettings.dictationVocabulary(context)
                 )
-                appendToBase(corrected)
+                committedText = appendTo(committedText, corrected)
+                hasHeardAnySpeech = true
+                onTextChange?.invoke(committedText)
+                if (!userStopped) {
+                    resetSilenceTimer()
+                }
             }
-            onTextChange?.invoke(finalText)
-            onStateChange?.invoke(false)
+            if (userStopped || remainingSilenceMs() <= 0L) {
+                finishSession(showNoSpeechError = !hasHeardAnySpeech && !userStopped)
+            } else {
+                scheduleRestart(RESTART_DELAY_MS)
+            }
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
@@ -236,8 +410,12 @@ private class DictationController(private val context: Context) {
                 ?.trim()
                 .orEmpty()
             if (partial.isNotBlank()) {
+                if (partial != latestPartial && !userStopped) {
+                    resetSilenceTimer()
+                }
                 latestPartial = partial
-                onTextChange?.invoke(appendToBase(partial))
+                hasHeardAnySpeech = true
+                onTextChange?.invoke(appendTo(committedText, partial))
             }
         }
 
@@ -281,10 +459,16 @@ private class DictationController(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Dictando…")
-            // Deja pausas naturales sin cortar la frase demasiado pronto.
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1200L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1600L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2600L)
+            // Permite pausas largas (12-15 s) sin cortar el dictado prematuramente.
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, MIN_SPEECH_LENGTH_MS)
+            putExtra(
+                RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,
+                POSSIBLY_COMPLETE_SILENCE_MS
+            )
+            putExtra(
+                RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
+                COMPLETE_SILENCE_MS
+            )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 putStringArrayListExtra(
                     RecognizerIntent.EXTRA_BIASING_STRINGS,

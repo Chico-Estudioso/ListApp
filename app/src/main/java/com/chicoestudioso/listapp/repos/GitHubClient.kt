@@ -15,7 +15,14 @@ data class GitHubRepoInfo(
     val htmlUrl: String
 )
 
-/** Cliente mínimo de la API REST pública de GitHub (repos y eventos). */
+data class GitHubPullRequestInfo(
+    val number: Int,
+    val title: String,
+    val body: String,
+    val htmlUrl: String
+)
+
+/** Cliente mínimo de la API REST pública de GitHub (repos, eventos y detalle de PRs). */
 object GitHubClient {
 
     private const val API_BASE = "https://api.github.com"
@@ -39,6 +46,35 @@ object GitHubClient {
             val body = request("$API_BASE/repos/$repoFullName/events?per_page=30", token)
             GitHubEventsParser.parse(body, repoFullName)
         }
+
+    /**
+     * Obtiene título y descripción de una pull request porque `/events` de GitHub
+     * suele devolver un payload reducido sin `title` ni `body`.
+     */
+    suspend fun fetchPullRequest(
+        repoFullName: String,
+        number: Int,
+        token: String?
+    ): GitHubPullRequestInfo? = withContext(Dispatchers.IO) {
+        if (number <= 0) return@withContext null
+        val raw = request("$API_BASE/repos/$repoFullName/pulls/$number", token)
+        parsePullRequestJson(raw, number)
+    }
+
+    internal fun parsePullRequestJson(raw: String, fallbackNumber: Int): GitHubPullRequestInfo? {
+        val json = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val number = json.optInt("number", fallbackNumber).takeIf { it > 0 } ?: fallbackNumber
+        val title = json.text("title")
+        val body = json.text("body")
+        val htmlUrl = json.text("html_url")
+        if (title.isBlank() && body.isBlank()) return null
+        return GitHubPullRequestInfo(
+            number = number,
+            title = title,
+            body = body,
+            htmlUrl = htmlUrl
+        )
+    }
 
     private fun request(url: String, token: String?): String {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {

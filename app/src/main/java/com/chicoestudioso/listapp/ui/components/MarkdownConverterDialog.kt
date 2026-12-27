@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.TextToMarkdown
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /** Convierte cualquier texto pegado en Markdown limpio, con opción de copiarlo. */
 @Composable
@@ -67,6 +69,7 @@ fun MarkdownConverterDialog(onDismiss: () -> Unit) {
                     placeholder = { Text("Pega aquí el texto que quieres convertir...") },
                     minLines = 5,
                     maxLines = 9,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
                 ComicButton(

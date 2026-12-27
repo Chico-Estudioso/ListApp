@@ -65,6 +65,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @Composable
 fun SettingsDialog(
@@ -533,6 +535,7 @@ fun SettingsDialog(
                     label = { Text("Vocabulario personalizado") },
                     placeholder = { Text("One Piece\nDragon Ball\nNombre propio...") },
                     minLines = 2,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(4.dp))

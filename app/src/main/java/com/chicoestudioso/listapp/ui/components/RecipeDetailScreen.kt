@@ -74,6 +74,8 @@ import com.chicoestudioso.listapp.ui.theme.onColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 private val RECIPE_PAGES = listOf("Resumen", "Compra", "Pasos", "Consejos", "Notas")
 
@@ -642,6 +644,7 @@ private fun RecipeNotesPage(
                     fieldDescription = "la nueva sugerencia"
                 )
             },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(6.dp))

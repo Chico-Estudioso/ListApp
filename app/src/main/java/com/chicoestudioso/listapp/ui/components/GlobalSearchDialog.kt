@@ -34,6 +34,8 @@ import com.chicoestudioso.listapp.data.Guide
 import com.chicoestudioso.listapp.data.Note
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /** Buscador global que consulta a la vez objetivos, notas, proyectos IA, recetas y guías. */
 @Composable
@@ -115,6 +117,7 @@ fun GlobalSearchDialog(
                     placeholder = { Text("Objetivos, notas, proyectos, recetas, guías...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))

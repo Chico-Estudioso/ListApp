@@ -130,6 +130,8 @@ import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
 import com.chicoestudioso.listapp.ui.components.ComicButton
 import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 enum class GoalFilter(val label: String) {
     ALL("Todas"),
@@ -1061,6 +1063,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             }
         },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)

@@ -55,6 +55,8 @@ import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
 import com.chicoestudioso.listapp.ui.components.ComicButton
 import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -277,6 +279,7 @@ fun MealPlannerScreen(
                         onValueChange = { pickerQuery = it },
                         label = { Text("Buscar receta") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (recipes.isEmpty()) {

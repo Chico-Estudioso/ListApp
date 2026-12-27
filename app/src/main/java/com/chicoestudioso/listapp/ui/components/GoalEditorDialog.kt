@@ -54,6 +54,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 private val categorySuggestions = listOf("General", "Personal", "Trabajo", "Estudios", "Salud", "Hogar")
 
@@ -124,6 +126,7 @@ fun GoalEditorDialog(
                             fieldDescription = "el título del objetivo"
                         )
                     },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -147,6 +150,7 @@ fun GoalEditorDialog(
                     onValueChange = { category = it },
                     label = { Text("O escribe otra categoría") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                 )
 
@@ -233,6 +237,7 @@ fun GoalEditorDialog(
                             )
                         },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))
@@ -295,6 +300,7 @@ fun GoalEditorDialog(
                         onValueChange = { tagInput = it },
                         label = { Text("Añadir etiqueta") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))

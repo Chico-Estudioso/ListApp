@@ -83,6 +83,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /**
  * Cuenta web del portfolio y foro de la categoría ListApp.
@@ -703,6 +704,7 @@ private fun ThreadDetailScreen(
                     value = reply,
                     onValueChange = { if (it.length <= 2000) reply = it },
                     label = { Text("Escribe una respuesta") },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
                     trailingIcon = {
@@ -832,6 +834,7 @@ private fun NewThreadDialog(
                     onValueChange = { if (it.length <= 150) title = it },
                     label = { Text("Título") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -839,12 +842,14 @@ private fun NewThreadDialog(
                     onValueChange = { tags = it },
                     label = { Text("Etiquetas (separadas por comas)") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = content,
                     onValueChange = { if (it.length <= 50000) content = it },
                     label = { Text("Contenido (Markdown)") },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 6,
                     trailingIcon = {

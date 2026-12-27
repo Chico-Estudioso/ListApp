@@ -256,4 +256,80 @@ class RepoNewsTest {
         assertTrue(parsed["e1"]!!.aiGenerated)
         assertNull(RepoSummaryParser.parse("sin json", setOf("e1")))
     }
+
+    @Test
+    fun enriquecePullRequestConPayloadMinimo() {
+        val rawEvent = """
+            [
+              {
+                "id": "24717168963",
+                "type": "PullRequestEvent",
+                "actor": { "login": "Chico-Estudioso" },
+                "repo": { "name": "Chico-Estudioso/ListApp" },
+                "created_at": "2026-12-27T01:00:00Z",
+                "payload": {
+                  "action": "merged",
+                  "number": 20,
+                  "pull_request": {
+                    "number": 20,
+                    "url": "https://api.github.com/repos/Chico-Estudioso/ListApp/pulls/20"
+                  }
+                }
+              }
+            ]
+        """.trimIndent()
+        val parsed = GitHubEventsParser.parse(rawEvent, "Chico-Estudioso/ListApp")
+        assertEquals(1, parsed.size)
+        val minimal = parsed.first()
+        assertEquals("Pull request #20", minimal.headline)
+        assertEquals("", minimal.details)
+        assertEquals("https://github.com/Chico-Estudioso/ListApp/pull/20", minimal.url)
+        assertTrue(GitHubEventsParser.isPlaceholderPullRequestTitle(minimal.headline))
+        assertTrue(GitHubEventsParser.needsPullRequestEnrichment(minimal))
+        assertEquals(20, GitHubEventsParser.extractPullRequestNumber(minimal.url))
+
+        val prJson = """
+            {
+              "number": 20,
+              "title": "feat: pestaña Repos con novedades de GitHub",
+              "body": "## Resumen\n- Nueva pestaña Repos.",
+              "html_url": "https://github.com/Chico-Estudioso/ListApp/pull/20"
+            }
+        """.trimIndent()
+        val prInfo = GitHubClient.parsePullRequestJson(prJson, 20)
+        assertNotNull(prInfo)
+        val enriched = GitHubEventsParser.mergePullRequestDetails(minimal, prInfo!!)
+        assertEquals("feat: pestaña Repos con novedades de GitHub", enriched.headline)
+        assertEquals("## Resumen\n- Nueva pestaña Repos.", enriched.details)
+        assertEquals("https://github.com/Chico-Estudioso/ListApp/pull/20", enriched.url)
+        assertTrue(!GitHubEventsParser.needsPullRequestEnrichment(enriched))
+    }
+
+    @Test
+    fun extraeNumeroDePullRequestDesdePayloadCuandoFaltaEnObjetoPr() {
+        val rawEvent = """
+            [
+              {
+                "id": "e99",
+                "type": "PullRequestEvent",
+                "actor": { "login": "ana" },
+                "repo": { "name": "demo/app" },
+                "created_at": "2026-12-27T02:00:00Z",
+                "payload": {
+                  "action": "opened",
+                  "number": 42,
+                  "pull_request": {
+                    "id": 1234
+                  }
+                }
+              }
+            ]
+        """.trimIndent()
+        val event = GitHubEventsParser.parse(rawEvent, "demo/app").single()
+        assertEquals("Pull request #42", event.headline)
+        assertEquals("https://github.com/demo/app/pull/42", event.url)
+        assertEquals(42, GitHubEventsParser.extractPullRequestNumber(event.url))
+        assertEquals(42, GitHubEventsParser.extractPullRequestNumber("https://api.github.com/repos/demo/app/pulls/42"))
+        assertNull(GitHubEventsParser.extractPullRequestNumber("https://github.com/demo/app/issues/42"))
+    }
 }
