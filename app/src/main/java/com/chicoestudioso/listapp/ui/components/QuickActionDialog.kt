@@ -1,10 +1,12 @@
 package com.chicoestudioso.listapp.ui.components
 
 import android.Manifest
-import android.content.ContextCompat
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.speech.SpeechRecognizer
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.chicoestudioso.listapp.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke

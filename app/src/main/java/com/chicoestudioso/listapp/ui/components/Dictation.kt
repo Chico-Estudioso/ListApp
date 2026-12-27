@@ -69,7 +69,7 @@ fun DictationButton(
             ).show()
             return
         }
-        controller.start(
+        ctrl.start(
             initialText = latestText,
             onTextChange = { latestOnTextChange(it) },
             onStateChange = { isListening = it },
@@ -102,7 +102,7 @@ fun DictationButton(
     IconButton(
         onClick = {
             if (isListening) {
-                controller.stop()
+                ctrl.stop()
             } else {
                 val granted = ContextCompat.checkSelfPermission(
                     context,
@@ -127,7 +127,7 @@ fun DictationButton(
     }
 }
 
-internal class DictationController(private val context: Context) {
+class DictationController(private val context: Context) {
 
     private var recognizer: SpeechRecognizer? = null
     private var baseText: String = ""

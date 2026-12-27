@@ -220,6 +220,13 @@ fun MainScreen(
     var ocrLoading by remember { mutableStateOf(false) }
     var quickActionAutoStart by remember { mutableStateOf(false) }
 
+    val openQuickAction: (String, Uri?) -> Unit = { text, imageUri ->
+        quickActionInitialText = text
+        quickActionImageUri = imageUri
+        quickActionSession += 1
+        showQuickAction = true
+    }
+
     // Si se abrió la app desde el widget de acción rápida por voz, muestra el diálogo
     // con el micrófono activado automáticamente.
     LaunchedEffect(openQuickActionRequest) {
@@ -227,13 +234,6 @@ fun MainScreen(
             quickActionAutoStart = true
             openQuickAction("", null)
         }
-    }
-
-    val openQuickAction: (String, Uri?) -> Unit = { text, imageUri ->
-        quickActionInitialText = text
-        quickActionImageUri = imageUri
-        quickActionSession += 1
-        showQuickAction = true
     }
 
     val saveQuickNote: (QuickAction.CreateNote, Uri?) -> Unit = { note, imageUri ->
