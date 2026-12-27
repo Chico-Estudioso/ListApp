@@ -107,33 +107,58 @@ fun QuickActionDialog(
     var autoInsertEvent by remember { mutableStateOf<QuickAction.CalendarEvent?>(null) }
     val latestParsed by rememberUpdatedState(parsed)
 
-    // Si se lanzó desde el widget, activa el micrófono automáticamente al mostrar el diálogo.
-    LaunchedEffect(autoStartDictation) {
-        if (autoStartDictation) {
-            if (ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.RECORD_AUDIO
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                return@LaunchedEffect
-            }
-            if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+    // Arranca el reconocedor si hay micrófono y servicio disponible (asume permiso concedido).
+    val startDictationInternal = remember(controller) {
+        {
+            if (SpeechRecognizer.isRecognitionAvailable(context)) {
+                controller.start(
+                    initialText = command,
+                    onTextChange = { command = it },
+                    onStateChange = { /* El botón de micrófono sirve como indicador visual */ },
+                    onError = { message ->
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            } else {
                 Toast.makeText(
                     context,
                     context.getString(R.string.quick_action_voice_unavailable),
                     Toast.LENGTH_SHORT
                 ).show()
-                return@LaunchedEffect
             }
-            controller.start(
-                initialText = command,
-                onTextChange = { command = it },
-                onStateChange = { /* El diálogo usa el botón de micrófono como indicador visual */ },
-                onError = { message ->
-                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                }
-            )
         }
+    }
+
+    // Pide el permiso de micrófono y, si se concede, arranca el dictado automático del widget.
+    val dictationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startDictationInternal()
+        else Toast.makeText(
+            context,
+            context.getString(R.string.quick_action_permission_denied),
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    // Pide el permiso si falta y arranca; al concederse se reintenta con el controlador directo.
+    val startDictationIfNeeded = remember(dictationPermissionLauncher, startDictationInternal) {
+        {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                dictationPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+            } else {
+                startDictationInternal()
+            }
+        }
+    }
+
+    // Si se lanzó desde el widget, activa el micrófono automáticamente al mostrar el diálogo.
+    LaunchedEffect(autoStartDictation) {
+        if (autoStartDictation) startDictationIfNeeded()
     }
 
     fun openFallbackAndFinish(event: QuickAction.CalendarEvent, message: String) {

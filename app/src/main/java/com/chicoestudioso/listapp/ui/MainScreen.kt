@@ -175,8 +175,8 @@ fun MainScreen(
     repoViewModel: RepoNewsViewModel = viewModel(),
     openReposRequest: Boolean = false,
     onOpenReposHandled: () -> Unit = {},
-    openQuickActionRequest: Boolean = false,
-    onOpenQuickActionHandled: () -> Unit = {},
+    // Contador que incrementa cada toque del widget: al cambiar, abre el diálogo con dictado automático.
+    openQuickActionRequestId: Int = 0,
     sharedPayload: SharedPayload? = null,
     onSharedPayloadHandled: () -> Unit = {}
 ) {
@@ -229,8 +229,8 @@ fun MainScreen(
 
     // Si se abrió la app desde el widget de acción rápida por voz, muestra el diálogo
     // con el micrófono activado automáticamente.
-    LaunchedEffect(openQuickActionRequest) {
-        if (openQuickActionRequest) {
+    LaunchedEffect(openQuickActionRequestId) {
+        if (openQuickActionRequestId > 0) {
             quickActionAutoStart = true
             openQuickAction("", null)
         }

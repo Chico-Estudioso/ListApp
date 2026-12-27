@@ -30,6 +30,7 @@ import com.chicoestudioso.listapp.repos.ReposNotifier
 import com.chicoestudioso.listapp.ui.MainScreen
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
 import com.chicoestudioso.listapp.ui.theme.ListAppTheme
+import com.chicoestudioso.listapp.widget.QuickActionWidgetProvider
 
 class MainActivity : ComponentActivity() {
 
@@ -37,7 +38,9 @@ class MainActivity : ComponentActivity() {
 
     private var pendingShare by mutableStateOf<SharedPayload?>(null)
     private var pendingOpenRepos by mutableStateOf(false)
-    private var pendingQuickAction by mutableStateOf(false)
+    // Contador (no booleano) para que cada toque del widget disponga otra vez el diálogo:
+    // un booleano no re-dispara LaunchedEffect si el valor ya era true (toca 2ª vez sin efecto).
+    private var quickActionRequestId by mutableStateOf(0)
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -48,7 +51,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         pendingShare = parseSharedPayload(intent)
         pendingOpenRepos = parseOpenRepos(intent)
-        pendingQuickAction = parseOpenQuickAction(intent)
+        if (parseOpenQuickAction(intent)) quickActionRequestId += 1
         askNotificationPermission()
         setContent {
             val context = LocalContext.current
@@ -109,8 +112,7 @@ class MainActivity : ComponentActivity() {
                         viewModel = goalViewModel,
                         openReposRequest = pendingOpenRepos,
                         onOpenReposHandled = { pendingOpenRepos = false },
-                        openQuickActionRequest = pendingQuickAction,
-                        onOpenQuickActionHandled = { pendingQuickAction = false },
+                        openQuickActionRequestId = quickActionRequestId,
                         sharedPayload = pendingShare,
                         onSharedPayloadHandled = { pendingShare = null }
                     )
@@ -130,7 +132,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         parseSharedPayload(intent)?.let { pendingShare = it }
         if (parseOpenRepos(intent)) pendingOpenRepos = true
-        if (parseOpenQuickAction(intent)) pendingQuickAction = true
+        if (parseOpenQuickAction(intent)) quickActionRequestId += 1
     }
 
     /** True si se abrió la app desde la notificación de novedades de repos. */
@@ -139,7 +141,7 @@ class MainActivity : ComponentActivity() {
 
     /** True si se abrió la app desde el widget de acción rápida por voz. */
     private fun parseOpenQuickAction(intent: Intent?): Boolean =
-        intent?.getBooleanExtra("open_quick_action", false) == true
+        intent?.getBooleanExtra(QuickActionWidgetProvider.EXTRA_OPEN_QUICK_ACTION, false) == true
 
     /** Lee texto o imagen compartidos con ListApp desde otra app. */
     private fun parseSharedPayload(intent: Intent?): SharedPayload? {

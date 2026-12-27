@@ -24,6 +24,8 @@ class QuickActionWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        /** Extra que indica a [com.chicoestudioso.listapp.MainActivity] abrir el diálogo de acción rápida. */
+        const val EXTRA_OPEN_QUICK_ACTION = "open_quick_action"
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
@@ -44,7 +46,7 @@ class QuickActionWidgetProvider : AppWidgetProvider() {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra("open_quick_action", true)
+                putExtra(EXTRA_OPEN_QUICK_ACTION, true)
             }
             val pending = PendingIntent.getActivity(
                 context,
