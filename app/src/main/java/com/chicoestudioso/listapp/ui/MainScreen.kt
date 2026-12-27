@@ -175,6 +175,8 @@ fun MainScreen(
     repoViewModel: RepoNewsViewModel = viewModel(),
     openReposRequest: Boolean = false,
     onOpenReposHandled: () -> Unit = {},
+    openQuickActionRequest: Boolean = false,
+    onOpenQuickActionHandled: () -> Unit = {},
     sharedPayload: SharedPayload? = null,
     onSharedPayloadHandled: () -> Unit = {}
 ) {
@@ -216,6 +218,16 @@ fun MainScreen(
     var quickActionImageUri by remember { mutableStateOf<Uri?>(null) }
     var quickActionSession by remember { mutableStateOf(0) }
     var ocrLoading by remember { mutableStateOf(false) }
+    var quickActionAutoStart by remember { mutableStateOf(false) }
+
+    // Si se abrió la app desde el widget de acción rápida por voz, muestra el diálogo
+    // con el micrófono activado automáticamente.
+    LaunchedEffect(openQuickActionRequest) {
+        if (openQuickActionRequest) {
+            quickActionAutoStart = true
+            openQuickAction("", null)
+        }
+    }
 
     val openQuickAction: (String, Uri?) -> Unit = { text, imageUri ->
         quickActionInitialText = text
@@ -760,9 +772,11 @@ fun MainScreen(
                 onDismiss = {
                     showQuickAction = false
                     quickActionImageUri = null
+                    quickActionAutoStart = false
                 },
                 onExecute = executeQuickAction,
-                onCreateNote = saveQuickNote
+                onCreateNote = saveQuickNote,
+                autoStartDictation = quickActionAutoStart
             )
         }
     }

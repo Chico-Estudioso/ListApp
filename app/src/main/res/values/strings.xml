@@ -12,4 +12,13 @@
     <string name="notification_hint">Toca un objetivo para marcarlo</string>
     <string name="widget_description">Tus objetivos pendientes con checkboxes</string>
     <string name="widget_empty">Sin objetivos. ¡Añade uno!</string>
+
+    <!-- Widget de acción rápida por voz -->
+    <string name="quick_action_widget_description">Botón de acción rápida por voz</string>
+    <string name="quick_action_widget_title">⚡ Acción rápida</string>
+    <string name="quick_action_widget_hint">Toca y di lo que quieres hacer</string>
+    <string name="quick_action_permission_mic">Permiso de micrófono</string>
+    <string name="quick_action_permission_denied">Sin permiso de micrófono no se puede dictar</string>
+    <string name="quick_action_permission_grant_concedido">Permiso de micrófono concedido</string>
+    <string name="quick_action_voice_unavailable">No hay servicio de reconocimiento de voz disponible en este dispositivo</string>
 </resources>

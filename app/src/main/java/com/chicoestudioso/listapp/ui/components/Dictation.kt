@@ -47,16 +47,17 @@ fun DictationButton(
     onTextChange: (String) -> Unit,
     fieldDescription: String,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    controller: DictationController? = null
 ) {
     val context = LocalContext.current
     var isListening by remember { mutableStateOf(false) }
     val latestText by rememberUpdatedState(currentText)
     val latestOnTextChange by rememberUpdatedState(onTextChange)
-    val controller = remember(context) { DictationController(context.applicationContext) }
+    val ctrl = controller ?: remember(context) { DictationController(context.applicationContext) }
 
-    DisposableEffect(controller) {
-        onDispose { controller.destroy() }
+    DisposableEffect(ctrl) {
+        onDispose { ctrl.destroy() }
     }
 
     fun beginRecognition() {
@@ -126,7 +127,7 @@ fun DictationButton(
     }
 }
 
-private class DictationController(private val context: Context) {
+internal class DictationController(private val context: Context) {
 
     private var recognizer: SpeechRecognizer? = null
     private var baseText: String = ""

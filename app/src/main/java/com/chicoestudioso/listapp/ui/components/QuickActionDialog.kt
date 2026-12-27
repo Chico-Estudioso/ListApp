@@ -1,7 +1,9 @@
 package com.chicoestudioso.listapp.ui.components
 
 import android.Manifest
+import android.content.ContextCompat
 import android.net.Uri
+import android.speech.SpeechRecognizer
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +72,9 @@ private val quickExamples: List<Pair<String, String>> = listOf(
  * Diálogo de acción rápida: texto o voz → vista previa → ejecución.
  * Para eventos de calendario guarda directo en [android.provider.CalendarContract]
  * (pidiendo permiso y dejando elegir calendario) o abre el formulario prellenado.
+ *
+ * Si [autoStartDictation] es verdadero, el micrófono se activa al abrir el diálogo
+ * (útil al lanzarlo desde un widget para usar ListApp como "Ok Google" rápido).
  */
 @Composable
 fun QuickActionDialog(
@@ -77,10 +82,14 @@ fun QuickActionDialog(
     initialImageUri: Uri?,
     onDismiss: () -> Unit,
     onExecute: (QuickAction) -> Unit,
-    onCreateNote: (QuickAction.CreateNote, Uri?) -> Unit
+    onCreateNote: (QuickAction.CreateNote, Uri?) -> Unit,
+    autoStartDictation: Boolean = false
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
+
+    // Controlador compartido para poder iniciar el dictado desde fuera (widget).
+    val controller = remember { DictationController(context.applicationContext) }
 
     var command by remember { mutableStateOf(initialText) }
     val parsed: QuickAction? = remember(command) {
@@ -95,6 +104,35 @@ fun QuickActionDialog(
     var pendingInsertAfterGrant by remember { mutableStateOf(false) }
     var autoInsertEvent by remember { mutableStateOf<QuickAction.CalendarEvent?>(null) }
     val latestParsed by rememberUpdatedState(parsed)
+
+    // Si se lanzó desde el widget, activa el micrófono automáticamente al mostrar el diálogo.
+    LaunchedEffect(autoStartDictation) {
+        if (autoStartDictation) {
+            if (ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.RECORD_AUDIO
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return@LaunchedEffect
+            }
+            if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.quick_action_voice_unavailable),
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@LaunchedEffect
+            }
+            controller.start(
+                initialText = command,
+                onTextChange = { command = it },
+                onStateChange = { /* El diálogo usa el botón de micrófono como indicador visual */ },
+                onError = { message ->
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
+    }
 
     fun openFallbackAndFinish(event: QuickAction.CalendarEvent, message: String) {
         val opened = QuickActionCalendar.openFallback(context, event)
@@ -219,7 +257,8 @@ fun QuickActionDialog(
                         DictationButton(
                             currentText = command,
                             onTextChange = { command = it },
-                            fieldDescription = "acción rápida"
+                            fieldDescription = "acción rápida",
+                            controller = controller
                         )
                     },
                     minLines = 2,

@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
 
     private var pendingShare by mutableStateOf<SharedPayload?>(null)
     private var pendingOpenRepos by mutableStateOf(false)
+    private var pendingQuickAction by mutableStateOf(false)
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         pendingShare = parseSharedPayload(intent)
         pendingOpenRepos = parseOpenRepos(intent)
+        pendingQuickAction = parseOpenQuickAction(intent)
         askNotificationPermission()
         setContent {
             val context = LocalContext.current
@@ -107,6 +109,8 @@ class MainActivity : ComponentActivity() {
                         viewModel = goalViewModel,
                         openReposRequest = pendingOpenRepos,
                         onOpenReposHandled = { pendingOpenRepos = false },
+                        openQuickActionRequest = pendingQuickAction,
+                        onOpenQuickActionHandled = { pendingQuickAction = false },
                         sharedPayload = pendingShare,
                         onSharedPayloadHandled = { pendingShare = null }
                     )
@@ -126,11 +130,16 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         parseSharedPayload(intent)?.let { pendingShare = it }
         if (parseOpenRepos(intent)) pendingOpenRepos = true
+        if (parseOpenQuickAction(intent)) pendingQuickAction = true
     }
 
     /** True si se abrió la app desde la notificación de novedades de repos. */
     private fun parseOpenRepos(intent: Intent?): Boolean =
         intent?.getBooleanExtra(ReposNotifier.EXTRA_OPEN_REPOS, false) == true
+
+    /** True si se abrió la app desde el widget de acción rápida por voz. */
+    private fun parseOpenQuickAction(intent: Intent?): Boolean =
+        intent?.getBooleanExtra("open_quick_action", false) == true
 
     /** Lee texto o imagen compartidos con ListApp desde otra app. */
     private fun parseSharedPayload(intent: Intent?): SharedPayload? {
