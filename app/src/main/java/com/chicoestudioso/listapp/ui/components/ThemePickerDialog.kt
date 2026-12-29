@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.CustomPaletteColors
 import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.DefaultCustomTheme
+import com.chicoestudioso.listapp.data.ThemeMode
 import com.chicoestudioso.listapp.data.parseHexColor
 import com.chicoestudioso.listapp.data.toHexRgb
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
@@ -81,7 +83,11 @@ fun ThemePickerDialog(
     palette: ComicPalette,
     highContrast: Boolean,
     customTheme: CustomTheme,
+    themeMode: ThemeMode = ThemeMode.MANUAL,
+    themeDarkStart: Int = 20 * 60,
+    themeLightStart: Int = 7 * 60,
     onThemeChange: (Boolean, ComicPalette) -> Unit,
+    onThemeModeChange: (ThemeMode, Int, Int) -> Unit = { _, _, _ -> },
     onCustomThemeChange: (CustomTheme) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -89,6 +95,9 @@ fun ThemePickerDialog(
     var darkState by remember(darkMode) { mutableStateOf(darkMode) }
     var paletteState by remember(palette) { mutableStateOf(palette) }
     var customState by remember(customTheme) { mutableStateOf(customTheme) }
+    var themeModeState by remember(themeMode) { mutableStateOf(themeMode) }
+    var darkStartState by remember(themeDarkStart) { mutableIntStateOf(themeDarkStart) }
+    var lightStartState by remember(themeLightStart) { mutableIntStateOf(themeLightStart) }
     var showCustomEditor by remember { mutableStateOf(false) }
 
     if (showCustomEditor) {
@@ -198,6 +207,19 @@ fun ThemePickerDialog(
                 }
 
                 Spacer(Modifier.height(12.dp))
+                ThemeModeControls(
+                    themeMode = themeModeState,
+                    darkStartMinute = darkStartState,
+                    lightStartMinute = lightStartState,
+                    onThemeModeChange = { mode, darkStart, lightStart ->
+                        themeModeState = mode
+                        darkStartState = darkStart
+                        lightStartState = lightStart
+                        onThemeModeChange(mode, darkStart, lightStart)
+                    }
+                )
+
+                Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -206,7 +228,11 @@ fun ThemePickerDialog(
                             color = comic.ink
                         )
                         Text(
-                            "Paleta nocturna para ver mejor de noche",
+                            if (themeModeState == ThemeMode.MANUAL) {
+                                "Paleta nocturna para ver mejor de noche"
+                            } else {
+                                "Se usa como referencia; cambia el modo arriba para elegirlo a mano"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = comic.muted
                         )
@@ -214,6 +240,10 @@ fun ThemePickerDialog(
                     Switch(
                         checked = darkState,
                         onCheckedChange = { checked ->
+                            if (themeModeState != ThemeMode.MANUAL) {
+                                themeModeState = ThemeMode.MANUAL
+                                onThemeModeChange(ThemeMode.MANUAL, darkStartState, lightStartState)
+                            }
                             darkState = checked
                             onThemeChange(checked, paletteState)
                         },

@@ -91,22 +91,33 @@ import com.chicoestudioso.listapp.actions.QuickActionExecutor
 import com.chicoestudioso.listapp.actions.SharedPayload
 import com.chicoestudioso.listapp.claude.ClaudeUsageRepository
 import com.chicoestudioso.listapp.claude.ClaudeUsageService
+import com.chicoestudioso.listapp.data.AiProjectJson
 import com.chicoestudioso.listapp.data.AiProjectViewModel
+import com.chicoestudioso.listapp.data.AiTemplateJson
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.BackupData
 import com.chicoestudioso.listapp.data.BackupJson
+import com.chicoestudioso.listapp.data.BackupMerger
+import com.chicoestudioso.listapp.data.BackupSettings
 import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.Goal
+import com.chicoestudioso.listapp.data.GoalJson
+import com.chicoestudioso.listapp.data.GuideJson
 import com.chicoestudioso.listapp.data.GoalViewModel
 import com.chicoestudioso.listapp.data.GuideViewModel
 import com.chicoestudioso.listapp.data.Note
+import com.chicoestudioso.listapp.data.NoteJson
+import com.chicoestudioso.listapp.data.TrashEntry
 import com.chicoestudioso.listapp.data.NoteCheckItem
 import com.chicoestudioso.listapp.data.NoteColor
 import com.chicoestudioso.listapp.data.NoteViewModel
 import com.chicoestudioso.listapp.data.PortfolioViewModel
+import com.chicoestudioso.listapp.data.RecipeJson
 import com.chicoestudioso.listapp.data.RecipeViewModel
 import com.chicoestudioso.listapp.data.SubTask
+import com.chicoestudioso.listapp.data.TrashType
+import com.chicoestudioso.listapp.data.ThemeMode
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.repos.RepoNewsViewModel
 import com.chicoestudioso.listapp.ui.components.FocusDialog
@@ -163,7 +174,12 @@ fun MainScreen(
     compactMode: Boolean,
     largeText: Boolean,
     highContrast: Boolean,
+    themeMode: ThemeMode = ThemeMode.MANUAL,
+    themeDarkStart: Int = 20 * 60,
+    themeLightStart: Int = 7 * 60,
     onThemeChange: (Boolean, ComicPalette) -> Unit,
+    onThemeModeChange: (ThemeMode, Int, Int) -> Unit = { _, _, _ -> },
+    onSettingsRestored: () -> Unit = {},
     onCustomThemeChange: (CustomTheme) -> Unit,
     onCompactModeChange: (Boolean) -> Unit,
     onAccessibilityChange: (Boolean, Boolean) -> Unit,
@@ -225,6 +241,9 @@ fun MainScreen(
     var pendingProjectId by remember { mutableStateOf<String?>(null) }
     var pendingRecipeId by remember { mutableStateOf<String?>(null) }
     var pendingGuideId by remember { mutableStateOf<String?>(null) }
+    var pendingBackup by remember { mutableStateOf<BackupData?>(null) }
+    var pendingBackupConflict by remember { mutableStateOf(false) }
+    var pendingBackupSource by remember { mutableStateOf("") }
     var autoUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var showQuickAction by remember { mutableStateOf(false) }
     var quickActionInitialText by remember { mutableStateOf("") }
@@ -391,6 +410,20 @@ fun MainScreen(
         }
     }
 
+    val localSnapshot: () -> BackupData = {
+        BackupData(
+            goals = goals,
+            notes = notes,
+            aiProjects = aiProjects,
+            aiTemplates = aiTemplates,
+            recipes = recipes,
+            mealPlan = mealPlan,
+            guides = guides,
+            settings = BackupSettings.capture(context),
+            exportedAt = System.currentTimeMillis()
+        )
+    }
+
     val applyBackup: (BackupData) -> Unit = { imported ->
         viewModel.replaceAll(imported.goals)
         noteViewModel.replaceAll(imported.notes)
@@ -399,10 +432,68 @@ fun MainScreen(
         imported.recipes?.let { recipeViewModel.replaceAll(it) }
         imported.mealPlan?.let { recipeViewModel.replaceMealPlan(it) }
         imported.guides?.let { guideViewModel.replaceAll(it) }
+        imported.settings?.apply(context)
+        onSettingsRestored()
     }
 
-    val currentBackupJson: () -> String = {
-        BackupJson.encode(goals, notes, aiProjects, aiTemplates, recipes, mealPlan, guides)
+    val restoreTrashEntry: (TrashEntry) -> Boolean = { entry ->
+        when (entry.type) {
+            TrashType.GOAL -> GoalJson.decode(entry.payload).firstOrNull()?.let {
+                viewModel.restoreGoal(it)
+                true
+            } ?: false
+            TrashType.NOTE -> NoteJson.decode(entry.payload).firstOrNull()?.let {
+                noteViewModel.restoreNote(it)
+                true
+            } ?: false
+            TrashType.RECIPE -> RecipeJson.decode(entry.payload).firstOrNull()?.let {
+                recipeViewModel.restoreRecipe(it)
+                true
+            } ?: false
+            TrashType.GUIDE -> GuideJson.decode(entry.payload).firstOrNull()?.let {
+                guideViewModel.restore(it)
+                true
+            } ?: false
+            TrashType.AI_PROJECT -> AiProjectJson.decode(entry.payload).firstOrNull()?.let {
+                aiProjectViewModel.restoreProject(it)
+                true
+            } ?: false
+            TrashType.AI_TEMPLATE -> AiTemplateJson.decode(entry.payload).firstOrNull()?.let {
+                aiTemplateViewModel.saveTemplate(it)
+                true
+            } ?: false
+        }
+    }
+
+    val stageBackup: (BackupData, String) -> Unit = { imported, source ->
+        val materialized = BackupJson.materializeAttachments(context, imported)
+        val local = localSnapshot()
+        val conflict = BackupMerger.hasConflict(
+            BackupMerger.latestChangeAt(local),
+            materialized.exportedAt,
+            AppSettings.listAppLastSyncAt(context)
+        ) || (
+            materialized.exportedAt != null &&
+                materialized.exportedAt < BackupMerger.latestChangeAt(local)
+            )
+        pendingBackup = materialized
+        pendingBackupSource = source
+        pendingBackupConflict = conflict
+    }
+
+    val currentBackupJson: (Long?) -> String = { maxAttachmentBytes ->
+        BackupJson.buildFromContext(
+            context = context,
+            goals = goals,
+            notes = notes,
+            aiProjects = aiProjects,
+            aiTemplates = aiTemplates,
+            recipes = recipes,
+            mealPlan = mealPlan,
+            guides = guides,
+            includeAttachments = true,
+            maxDecodedAttachmentBytes = maxAttachmentBytes
+        )
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -420,7 +511,7 @@ fun MainScreen(
             Toast.makeText(
                 context,
                 if (result.isSuccess) {
-                    "Copia exportada (objetivos, notas, proyectos, plantillas IA, recetas, menú y guías)"
+                    "Copia exportada (datos, ajustes y adjuntos)"
                 } else {
                     "No se pudo exportar"
                 },
@@ -442,20 +533,7 @@ fun MainScreen(
             if (imported == null) {
                 Toast.makeText(context, "Archivo no válido", Toast.LENGTH_SHORT).show()
             } else {
-                applyBackup(imported)
-                val templatesInfo = imported.aiTemplates?.let { "${it.size} plantillas" }
-                    ?: "plantillas actuales conservadas"
-                val recipesInfo = imported.recipes?.let { "${it.size} recetas" }
-                    ?: "recetas actuales conservadas"
-                val mealInfo = imported.mealPlan?.let { "${it.size} comidas planificadas" }
-                    ?: "menú actual conservado"
-                val guidesInfo = imported.guides?.let { "${it.size} guías" }
-                    ?: "guías actuales conservadas"
-                Toast.makeText(
-                    context,
-                    "Importados ${imported.goals.size} objetivos, ${imported.notes.size} notas, ${imported.aiProjects.size} proyectos IA, $templatesInfo, $recipesInfo, $mealInfo y $guidesInfo",
-                    Toast.LENGTH_LONG
-                ).show()
+                stageBackup(imported, "archivo")
             }
         }
     }
@@ -801,6 +879,11 @@ fun MainScreen(
             projects = aiProjects,
             recipes = recipes,
             guides = guides,
+            repos = repoState.repos,
+            repoNews = repoState.news,
+            onOpenRepo = {
+                selectTab(MainTab.REPOS)
+            },
             onOpenGoal = { goal ->
                 showGlobalSearch = false
                 selectTab(MainTab.GOALS)
@@ -837,7 +920,11 @@ fun MainScreen(
             palette = palette,
             highContrast = highContrast,
             customTheme = customTheme,
+            themeMode = themeMode,
+            themeDarkStart = themeDarkStart,
+            themeLightStart = themeLightStart,
             onThemeChange = onThemeChange,
+            onThemeModeChange = onThemeModeChange,
             onCustomThemeChange = onCustomThemeChange,
             onDismiss = { showThemePicker = false }
         )
@@ -851,7 +938,11 @@ fun MainScreen(
             compactMode = compactMode,
             largeText = largeText,
             highContrast = highContrast,
+            themeMode = themeMode,
+            themeDarkStart = themeDarkStart,
+            themeLightStart = themeLightStart,
             onThemeChange = onThemeChange,
+            onThemeModeChange = onThemeModeChange,
             onCustomThemeChange = onCustomThemeChange,
             onCompactModeChange = onCompactModeChange,
             onAccessibilityChange = onAccessibilityChange,
@@ -869,7 +960,7 @@ fun MainScreen(
             },
             portfolioState = portfolioState,
             onUploadListApp = {
-                portfolioViewModel.uploadListApp(currentBackupJson())
+                portfolioViewModel.uploadListApp(currentBackupJson(600_000L))
             },
             onDownloadListApp = {
                 portfolioViewModel.downloadListApp { raw ->
@@ -881,16 +972,53 @@ fun MainScreen(
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
-                        applyBackup(downloaded)
-                        Toast.makeText(
-                            context,
-                            "Datos de ListApp actualizados desde la web",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        stageBackup(downloaded, "web")
                     }
                 }
             },
+            onRestoreTrash = { entry: TrashEntry ->
+                restoreTrashEntry(entry)
+            },
             onDismiss = { showSettings = false }
+        )
+    }
+
+    pendingBackup?.let { backup ->
+        val sourceLabel = if (pendingBackupSource == "web") "la web" else "el archivo"
+        ComicAlertDialog(
+            onDismissRequest = { pendingBackup = null },
+            title = {
+                Text(if (pendingBackupConflict) "Conflicto con la copia" else "Aplicar copia de seguridad")
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (pendingBackupConflict) {
+                            "Hay cambios locales y en la copia de  posteriores a la última sincronización. Elige si prefieres fusionar ambos o reemplazar los datos locales."
+                        } else {
+                            "Copia de : ${backup.goals.size} objetivos, ${backup.notes.size} notas, ${backup.aiProjects.size} proyectos IA y ${backup.guides?.size ?: 0} guías."
+                        }
+                    )
+                    Text("Fusionar conserva lo local y añade lo nuevo o más reciente de la copia. Reemplazar sustituye todos los datos actuales.")
+                }
+            },
+            confirmButton = {
+                ComicButton(onClick = {
+                    applyBackup(BackupMerger.merge(localSnapshot(), backup))
+                    pendingBackup = null
+                    Toast.makeText(context, "Copias fusionadas", Toast.LENGTH_SHORT).show()
+                }) { Text("Fusionar") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        applyBackup(backup)
+                        pendingBackup = null
+                        Toast.makeText(context, "Datos reemplazados", Toast.LENGTH_SHORT).show()
+                    }) { Text("Reemplazar") }
+                    TextButton(onClick = { pendingBackup = null }) { Text("Cancelar") }
+                }
+            }
         )
     }
 

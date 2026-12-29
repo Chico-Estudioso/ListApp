@@ -49,6 +49,9 @@ import com.chicoestudioso.listapp.data.CustomTheme
 import com.chicoestudioso.listapp.data.DictationLanguage
 import com.chicoestudioso.listapp.data.GoalRepository
 import com.chicoestudioso.listapp.data.PortfolioUiState
+import com.chicoestudioso.listapp.data.ThemeMode
+import com.chicoestudioso.listapp.data.TrashEntry
+import com.chicoestudioso.listapp.data.TrashStore
 import com.chicoestudioso.listapp.notifications.NotificationHelper
 import com.chicoestudioso.listapp.notifications.ReminderScheduler
 import com.chicoestudioso.listapp.ui.theme.ComicPalette
@@ -74,7 +77,11 @@ fun SettingsDialog(
     compactMode: Boolean,
     largeText: Boolean,
     highContrast: Boolean,
+    themeMode: ThemeMode = ThemeMode.MANUAL,
+    themeDarkStart: Int = 20 * 60,
+    themeLightStart: Int = 7 * 60,
     onThemeChange: (Boolean, ComicPalette) -> Unit,
+    onThemeModeChange: (ThemeMode, Int, Int) -> Unit = { _, _, _ -> },
     onCustomThemeChange: (CustomTheme) -> Unit,
     onCompactModeChange: (Boolean) -> Unit,
     onAccessibilityChange: (Boolean, Boolean) -> Unit,
@@ -84,6 +91,7 @@ fun SettingsDialog(
     portfolioState: PortfolioUiState,
     onUploadListApp: () -> Unit,
     onDownloadListApp: () -> Unit,
+    onRestoreTrash: (TrashEntry) -> Boolean = { false },
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -98,6 +106,9 @@ fun SettingsDialog(
     var darkModeState by remember { mutableStateOf(darkMode) }
     var paletteState by remember { mutableStateOf(palette) }
     var customThemeState by remember { mutableStateOf(customTheme) }
+    var themeModeState by remember { mutableStateOf(themeMode) }
+    var themeDarkStartState by remember { mutableIntStateOf(themeDarkStart) }
+    var themeLightStartState by remember { mutableIntStateOf(themeLightStart) }
     var showCustomEditor by remember { mutableStateOf(false) }
     var compactModeState by remember { mutableStateOf(compactMode) }
     var largeTextState by remember { mutableStateOf(largeText) }
@@ -113,6 +124,9 @@ fun SettingsDialog(
     var widgetPendingOnly by remember { mutableStateOf(AppSettings.widgetPendingOnly(context)) }
     var widgetMaxRows by remember { mutableIntStateOf(AppSettings.widgetMaxRows(context)) }
     var backupMessage by remember { mutableStateOf<String?>(null) }
+    var trashEntries by remember { mutableStateOf(TrashStore.list(context)) }
+    var trashMessage by remember { mutableStateOf<String?>(null) }
+    var showClearTrashConfirm by remember { mutableStateOf(false) }
     var showMarkdownConverter by remember { mutableStateOf(false) }
     val webSession = remember { AppSettings.webSession(context) }
 
@@ -199,6 +213,29 @@ fun SettingsDialog(
 
     if (showMarkdownConverter) {
         MarkdownConverterDialog(onDismiss = { showMarkdownConverter = false })
+    }
+
+    if (showClearTrashConfirm) {
+        ComicAlertDialog(
+            onDismissRequest = { showClearTrashConfirm = false },
+            title = { Text("¿Vaciar la papelera?") },
+            text = {
+                Text(
+                    "Se borrarán definitivamente ${trashEntries.size} elemento(s) y sus archivos adjuntos. Esta acción no se puede deshacer."
+                )
+            },
+            confirmButton = {
+                ComicButton(onClick = {
+                    TrashStore.clear(context)
+                    trashEntries = TrashStore.list(context)
+                    trashMessage = "Papelera vaciada"
+                    showClearTrashConfirm = false
+                }) { Text("Vaciar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearTrashConfirm = false }) { Text("Cancelar") }
+            }
+        )
     }
 
     if (showCustomEditor) {
@@ -327,11 +364,31 @@ fun SettingsDialog(
                 Spacer(Modifier.height(16.dp))
                 Text("Apariencia", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
+                ThemeModeControls(
+                    themeMode = themeModeState,
+                    darkStartMinute = themeDarkStartState,
+                    lightStartMinute = themeLightStartState,
+                    onThemeModeChange = { mode, darkStart, lightStart ->
+                        themeModeState = mode
+                        themeDarkStartState = darkStart
+                        themeLightStartState = lightStart
+                        onThemeModeChange(mode, darkStart, lightStart)
+                    }
+                )
+                Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Modo oscuro", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Switch(
                         checked = darkModeState,
                         onCheckedChange = { checked ->
+                            if (themeModeState != ThemeMode.MANUAL) {
+                                themeModeState = ThemeMode.MANUAL
+                                onThemeModeChange(
+                                    ThemeMode.MANUAL,
+                                    themeDarkStartState,
+                                    themeLightStartState
+                                )
+                            }
                             darkModeState = checked
                             onThemeChange(checked, paletteState)
                         },
@@ -599,6 +656,83 @@ fun SettingsDialog(
                     )
                 }
                 Spacer(Modifier.height(16.dp))
+                Text(
+                    "Papelera (${trashEntries.size})",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Objetivos, notas, recetas, guías y proyectos eliminados se conservan aquí 30 días con sus adjuntos para que puedas restaurarlos.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = comic.muted
+                )
+                if (trashEntries.isEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "La papelera está vacía.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.muted
+                    )
+                } else {
+                    Spacer(Modifier.height(4.dp))
+                    trashEntries.forEach { entry ->
+                        val date = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+                            .format(Date(entry.deletedAt))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    entry.title.ifBlank { entry.type.label },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = comic.ink,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    "${entry.type.label} · $date",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = comic.muted
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    if (onRestoreTrash(entry)) {
+                                        TrashStore.remove(context, entry.id, deleteFiles = false)
+                                        trashMessage = "Restaurado: ${entry.title.ifBlank { entry.type.label }}"
+                                    } else {
+                                        trashMessage = "No se pudo restaurar ${entry.title.ifBlank { entry.type.label }}"
+                                    }
+                                    trashEntries = TrashStore.list(context)
+                                }
+                            ) { Text("Restaurar") }
+                            TextButton(
+                                onClick = {
+                                    TrashStore.remove(context, entry.id, deleteFiles = true)
+                                    trashEntries = TrashStore.list(context)
+                                    trashMessage = "Eliminado definitivamente"
+                                }
+                            ) { Text("Borrar") }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    ComicOutlinedButton(
+                        onClick = { showClearTrashConfirm = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Vaciar papelera") }
+                }
+                trashMessage?.let { message ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.ink,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
                 Text("Herramientas", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 ComicOutlinedButton(
@@ -619,7 +753,7 @@ fun SettingsDialog(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Exportar guarda un JSON con objetivos, notas, proyectos y plantillas IA, recetas, menú semanal y guías; importar reemplaza los datos actuales. Los adjuntos no se copian dentro del JSON; las plantillas vinculadas sí se incluyen en el Markdown exportado de cada proyecto.",
+                    "Exportar guarda un JSON con objetivos, notas, proyectos y plantillas IA, recetas, menú semanal, guías, ajustes y adjuntos en base64; al importar se detectan conflictos y puedes fusionar o reemplazar los datos actuales.",
                     style = MaterialTheme.typography.bodySmall,
                     color = comic.muted
                 )
@@ -651,7 +785,7 @@ fun SettingsDialog(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Tu cuenta de ListApp es la misma del portfolio. Sube tu copia actual a la web o descarga la que tengas guardada allí; los adjuntos (fotos, audios y archivos) se quedan solo en el móvil.",
+                    "Tu cuenta de ListApp es la misma del portfolio. Sube tu copia actual (datos, ajustes y adjuntos compatibles con el límite de 1 MB de la web) o descarga la que tengas guardada allí; si hay cambios en ambos lados podrás fusionar o reemplazar.",
                     style = MaterialTheme.typography.bodySmall,
                     color = comic.muted
                 )
@@ -726,6 +860,7 @@ fun SettingsDialog(
                 AppSettings.setDictationLanguage(context, dictationLanguage)
                 AppSettings.setDictationVocabulary(context, dictationVocabulary.lines())
                 onThemeChange(darkModeState, paletteState)
+                onThemeModeChange(themeModeState, themeDarkStartState, themeLightStartState)
                 onCustomThemeChange(customThemeState)
                 onCompactModeChange(compactModeState)
                 onAccessibilityChange(largeTextState, highContrastState)

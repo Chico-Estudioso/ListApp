@@ -130,3 +130,20 @@
 - Probar el login y el foro reales en producción con una cuenta de miembro aprobada (y aprobar hilos `pending` desde `/secreto/ajustes`).
 - Comprobar en dos dispositivos (navegador + app) que subir desde la app y descargar en la web (y al revés) deja los datos iguales; los adjuntos no viajan en la copia.
 - Comprobar desde la app instalada que el aviso de actualización detecta la 0.14.0.
+
+## 2026-12-29
+
+### Hecho
+- **Recurrencias flexibles**: nuevos tipos de repetición en objetivos (días concretos lun/mié/vie, fin de semana, cada X días y mensual) con cálculo puro en `RecurrenceSchedule`, migración JSON compatible, rachas adaptadas y selector de días/intervalo en el editor.
+- **Papelera**: `TrashStore` guarda 30 días (máx. 120 elementos) objetivos, notas, recetas, guías y proyectos eliminados junto a sus archivos; se restauran desde *Ajustes → Papelera* y las confirmaciones de borrado lo indican.
+- **Recordatorios individuales**: notas, recetas, guías y proyectos IA tienen `reminderAt` con selector de fecha/hora y notificación programada con WorkManager (`ItemReminderScheduler`/`ItemReminderWorker`).
+- **Búsqueda global con Repos**: `GlobalSearchDialog` busca en repositorios vigilados y novedades, y abre la pestaña Repos.
+- **Tema automático**: modo manual, seguir al sistema u oscuro/claro por horario (horas configurables), aplicado en `MainActivity` y disponible en Ajustes y el selector de tema.
+- **Cifrado de notas protegidas**: AES-256-GCM con PBKDF2 (`NoteCrypto`) para título, contenido, checklist, etiquetas y adjuntos; las notas antiguas se migran al desbloquearlas y el estado cifrado se conserva en backups.
+- **Backup y sincronización ampliados**: JSON v8 con ajustes y adjuntos en base64 (con presupuesto para el límite de 1 MB web), estallado de adjuntos al importar/descargar y diálogo de conflicto con **Fusionar** (`BackupMerger`) o **Reemplazar**.
+- Tests unitarios nuevos para `RecurrenceSchedule`, `NoteCrypto`, `ThemeSchedule` y `BackupMerger` (69 tests en total).
+- **Release 0.22.0**: `versionCode 23`, `versionName 0.22.0`, APK release firmado y release estable con `app-release.apk` adjunto.
+
+### Pendiente
+- Probar en dispositivo el cifrado de adjuntos de notas protegidas y la restauración de la papelera con archivos reales.
+- Comprobar la fusión de copias entre dos dispositivos con cambios simultáneos.

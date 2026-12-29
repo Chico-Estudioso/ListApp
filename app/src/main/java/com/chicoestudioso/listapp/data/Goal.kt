@@ -1,6 +1,5 @@
 package com.chicoestudioso.listapp.data
 
-import java.util.Calendar
 import java.util.UUID
 
 enum class Priority { LOW, MEDIUM, HIGH }
@@ -8,7 +7,11 @@ enum class Priority { LOW, MEDIUM, HIGH }
 enum class Recurrence(val label: String) {
     NONE("No se repite"),
     DAILY("Cada día"),
-    WEEKLY("Cada semana")
+    WEEKLY("Cada semana"),
+    WEEKDAYS("Días concretos"),
+    WEEKEND("Fin de semana"),
+    INTERVAL("Cada X días"),
+    MONTHLY("Cada mes")
 }
 
 data class SubTask(
@@ -27,6 +30,10 @@ data class Goal(
     val createdAt: Long = System.currentTimeMillis(),
     val subtasks: List<SubTask> = emptyList(),
     val recurrence: Recurrence = Recurrence.NONE,
+    /** Días ISO (1 = lunes ... 7 = domingo) para [Recurrence.WEEKDAYS]. */
+    val recurrenceDays: List<Int> = emptyList(),
+    /** Cada cuántos días se repite [Recurrence.INTERVAL]. */
+    val recurrenceInterval: Int = 2,
     val tags: List<String> = emptyList(),
     val order: Int = 0,
     val streak: Int = 0,
@@ -40,33 +47,10 @@ data class Goal(
         !completed && dueDate != null && dueDate < now
 }
 
-/** Inicio del día (DAILY) o del lunes (WEEKLY) que contiene [time]. */
-fun periodStart(recurrence: Recurrence, time: Long): Long {
-    val cal = Calendar.getInstance().apply {
-        timeInMillis = time
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-    if (recurrence == Recurrence.WEEKLY) {
-        val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
-        val daysSinceMonday = (dayOfWeek + 5) % 7
-        cal.add(Calendar.DAY_OF_YEAR, -daysSinceMonday)
-    }
-    return cal.timeInMillis
-}
+/** Inicio del periodo en curso para una repetición simple (sin días/intervalo propios). */
+fun periodStart(recurrence: Recurrence, time: Long): Long =
+    RecurrenceSchedule.period(recurrence, emptyList(), 2, time, time).start
 
-/** Último instante del día/semana en curso. */
-fun periodEnd(recurrence: Recurrence, time: Long): Long {
-    val cal = Calendar.getInstance().apply {
-        timeInMillis = periodStart(recurrence, time)
-        if (recurrence == Recurrence.DAILY) {
-            add(Calendar.DAY_OF_YEAR, 1)
-        } else {
-            add(Calendar.DAY_OF_YEAR, 7)
-        }
-        add(Calendar.MILLISECOND, -1)
-    }
-    return cal.timeInMillis
-}
+/** Último instante del periodo en curso para una repetición simple. */
+fun periodEnd(recurrence: Recurrence, time: Long): Long =
+    RecurrenceSchedule.period(recurrence, emptyList(), 2, time, time).end

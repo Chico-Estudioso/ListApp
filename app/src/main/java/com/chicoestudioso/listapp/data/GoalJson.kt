@@ -18,6 +18,8 @@ object GoalJson {
                     put("completed", goal.completed)
                     put("createdAt", goal.createdAt)
                     put("recurrence", goal.recurrence.name)
+                    put("recurrenceDays", JSONArray(goal.recurrenceDays))
+                    put("recurrenceInterval", goal.recurrenceInterval)
                     put("order", goal.order)
                     put("streak", goal.streak)
                     put("bestStreak", goal.bestStreak)
@@ -66,6 +68,8 @@ object GoalJson {
                     recurrence = runCatching {
                         Recurrence.valueOf(obj.optString("recurrence", Recurrence.NONE.name))
                     }.getOrDefault(Recurrence.NONE),
+                    recurrenceDays = parseIntList(obj.optJSONArray("recurrenceDays")),
+                    recurrenceInterval = obj.optInt("recurrenceInterval", 2).coerceIn(1, 365),
                     tags = parseStringList(obj.optJSONArray("tags")),
                     order = if (obj.has("order")) obj.optInt("order", i) else i,
                     streak = obj.optInt("streak", 0),
@@ -106,6 +110,16 @@ object GoalJson {
                 if (value.isNotBlank()) add(value)
             }
         }
+    }
+
+    private fun parseIntList(array: JSONArray?): List<Int> {
+        if (array == null) return emptyList()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val value = array.optInt(i, -1)
+                if (value in 1..7 && !contains(value)) add(value)
+            }
+        }.sorted()
     }
 
     private fun parseLongList(array: JSONArray?): List<Long> {

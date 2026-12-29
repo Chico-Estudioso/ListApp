@@ -58,6 +58,7 @@ object RecipeJson {
                             }
                         }
                     )
+                    if (recipe.reminderAt != null) put("reminderAt", recipe.reminderAt)
                     put("createdAt", recipe.createdAt)
                     put("updatedAt", recipe.updatedAt)
                 }
@@ -96,6 +97,11 @@ object RecipeJson {
                         AttachmentJson.decode(JSONArray().put(cover)).firstOrNull()
                     },
                     stepPhotos = parseStepPhotos(obj.optJSONArray("stepPhotos")),
+                    reminderAt = if (obj.has("reminderAt") && !obj.isNull("reminderAt")) {
+                        obj.optLong("reminderAt")
+                    } else {
+                        null
+                    },
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                     updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
                 )

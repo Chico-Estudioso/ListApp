@@ -83,10 +83,11 @@ import java.util.UUID
 @Composable
 fun NoteEditorScreen(
     note: Note?,
+    initialPassword: String? = null,
     onBack: () -> Unit,
-    onSave: (Note) -> Unit,
+    onSave: (Note, String?) -> Unit,
     onDelete: (Note) -> Unit,
-    onDuplicate: (Note) -> Unit
+    onDuplicate: (Note, String?) -> Unit
 ) {
     val context = LocalContext.current
     val comic = LocalComicColors.current
@@ -106,6 +107,8 @@ fun NoteEditorScreen(
     var removedAttachments by remember(note?.id) { mutableStateOf(emptyList<NoteAttachment>()) }
     var passwordHash by remember(note?.id) { mutableStateOf(note?.passwordHash) }
     var passwordSalt by remember(note?.id) { mutableStateOf(note?.passwordSalt) }
+    var encryptionPassword by remember(note?.id) { mutableStateOf(initialPassword) }
+    var reminderAt by remember(note?.id) { mutableStateOf(note?.reminderAt) }
     var showEmptyError by remember(note?.id) { mutableStateOf(false) }
     var showPasswordSetup by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -170,12 +173,17 @@ fun NoteEditorScreen(
             tags = finalTags,
             attachments = attachments,
             passwordHash = passwordHash,
-            passwordSalt = passwordSalt
+            passwordSalt = passwordSalt,
+            reminderAt = reminderAt
         )
-        removedAttachments.forEach { NoteFileStore.deleteAttachment(it) }
+        removedAttachments.forEach {
+            NoteFileStore.deleteAttachment(it)
+            it.encryptedPath?.let { path -> NoteFileStore.delete(path) }
+        }
         removedAttachments = emptyList()
         newAttachmentPaths = emptySet()
-        if (duplicate) onDuplicate(updated) else onSave(updated)
+        val password = if (passwordHash != null && passwordSalt != null) encryptionPassword else null
+        if (duplicate) onDuplicate(updated, password) else onSave(updated, password)
     }
 
     fun discard() {
@@ -418,6 +426,13 @@ fun NoteEditorScreen(
                 )
             }
 
+            ReminderPicker(
+                reminderAt = reminderAt,
+                onReminderChange = { reminderAt = it },
+                modifier = Modifier.fillMaxWidth(),
+                title = "Recordatorio de la nota"
+            )
+
             Text("Etiquetas", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -468,6 +483,7 @@ fun NoteEditorScreen(
                     TextButton(onClick = {
                         passwordHash = null
                         passwordSalt = null
+                        encryptionPassword = null
                     }) {
                         Text("Quitar contraseña")
                     }
@@ -511,6 +527,7 @@ fun NoteEditorScreen(
                 val salt = NoteSecurity.newSalt()
                 passwordSalt = salt
                 passwordHash = NoteSecurity.hash(password, salt)
+                encryptionPassword = password
                 showPasswordSetup = false
             }
         )
@@ -520,7 +537,7 @@ fun NoteEditorScreen(
         ComicAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("¿Eliminar nota?") },
-            text = { Text("“${note.title.ifBlank { "Sin título" }}” se eliminará para siempre.") },
+            text = { Text("“${note.title.ifBlank { "Sin título" }}” se moverá a la papelera y podrás recuperarla desde Ajustes.") },
             confirmButton = {
                 ComicButton(onClick = {
                     newAttachmentPaths.forEach { NoteFileStore.delete(it) }

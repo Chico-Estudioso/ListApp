@@ -17,6 +17,7 @@ data class Guide(
     val tags: List<String> = emptyList(),
     val order: Int = 0,
     val sourceUrl: String = "",
+    val reminderAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

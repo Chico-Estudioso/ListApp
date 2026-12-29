@@ -15,6 +15,7 @@ object AiProjectJson {
                     put("description", project.description)
                     put("prompt", project.prompt)
                     put("status", project.status.name)
+                    if (project.reminderAt != null) put("reminderAt", project.reminderAt)
                     put("createdAt", project.createdAt)
                     put("updatedAt", project.updatedAt)
                     put("tags", JSONArray(project.tags))
@@ -86,6 +87,11 @@ object AiProjectJson {
                     structureTemplateIds = NoteJson.parseStringList(
                         obj.optJSONArray("structureTemplateIds")
                     ),
+                    reminderAt = if (obj.has("reminderAt") && !obj.isNull("reminderAt")) {
+                        obj.optLong("reminderAt")
+                    } else {
+                        null
+                    },
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                     updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
                 )

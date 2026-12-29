@@ -30,9 +30,28 @@ class GoalViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteGoal(id: String) {
+        val target = _goals.value.firstOrNull { it.id == id } ?: return
+        TrashStore.move(
+            context = app,
+            type = TrashType.GOAL,
+            itemId = target.id,
+            title = target.title.ifBlank { "Objetivo sin título" },
+            payload = GoalJson.encode(listOf(target))
+        )
         GoalReminderScheduler.cancel(app, id)
         NotificationHelper.cancelGoalNotification(app, id)
         persist(_goals.value.filterNot { it.id == id })
+    }
+
+    fun restoreGoal(goal: Goal) {
+        val exists = _goals.value.any { it.id == goal.id }
+        val updated = if (exists) {
+            _goals.value.map { if (it.id == goal.id) goal else it }
+        } else {
+            _goals.value + goal.copy(order = (_goals.value.maxOfOrNull { it.order } ?: -1) + 1)
+        }
+        persist(updated)
+        updated.firstOrNull { it.id == goal.id }?.let { syncReminder(it) }
     }
 
     fun toggleGoal(id: String) {
@@ -63,6 +82,13 @@ class GoalViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearCompleted() {
         _goals.value.filter { it.completed }.forEach {
+            TrashStore.move(
+                context = app,
+                type = TrashType.GOAL,
+                itemId = it.id,
+                title = it.title.ifBlank { "Objetivo sin título" },
+                payload = GoalJson.encode(listOf(it))
+            )
             GoalReminderScheduler.cancel(app, it.id)
             NotificationHelper.cancelGoalNotification(app, it.id)
         }
@@ -81,7 +107,13 @@ class GoalViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun replaceAll(goals: List<Goal>) {
+        val oldIds = _goals.value.map { it.id }.toSet()
         val reindexed = goals.mapIndexed { index, goal -> goal.copy(order = index) }
+        val newIds = reindexed.map { it.id }.toSet()
+        (oldIds - newIds).forEach {
+            GoalReminderScheduler.cancel(app, it)
+            NotificationHelper.cancelGoalNotification(app, it)
+        }
         persist(reindexed)
         reindexed.forEach { syncReminder(it) }
     }

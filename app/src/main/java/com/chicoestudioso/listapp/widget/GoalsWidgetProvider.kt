@@ -108,7 +108,7 @@ class GoalsWidgetProvider : AppWidgetProvider() {
 
         private fun widgetMeta(goal: Goal): String {
             val parts = mutableListOf<String>()
-            if (goal.recurrence.label != "No se repite") parts.add(goal.recurrence.label)
+            if (goal.recurrence.label != "No se repite") parts.add(com.chicoestudioso.listapp.data.RecurrenceSchedule.label(goal))
             if (goal.streak > 0) parts.add("🔥 ${goal.streak}")
             if (goal.subtasks.isNotEmpty()) {
                 parts.add("☑ ${goal.subtasks.count { it.done }}/${goal.subtasks.size}")

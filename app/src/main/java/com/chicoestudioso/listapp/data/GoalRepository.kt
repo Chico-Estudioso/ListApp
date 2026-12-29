@@ -54,12 +54,14 @@ class GoalRepository(context: Context) {
         }
 
         return if (!goal.completed) {
-            val currentPeriod = periodStart(goal.recurrence, now)
+            val currentPeriod = RecurrenceSchedule.periodStart(goal, now)
             val last = goal.lastCompletedAt
             val newStreak = when {
                 last == null -> 1
-                periodStart(goal.recurrence, last) == currentPeriod -> goal.streak.coerceAtLeast(1)
-                periodStart(goal.recurrence, last) == periodStart(goal.recurrence, currentPeriod - 1) -> goal.streak + 1
+                RecurrenceSchedule.periodStart(goal, last) == currentPeriod ->
+                    goal.streak.coerceAtLeast(1)
+                RecurrenceSchedule.periodStart(goal, last) ==
+                    RecurrenceSchedule.previousPeriodStart(goal, currentPeriod) -> goal.streak + 1
                 else -> 1
             }
             goal.copy(
@@ -84,26 +86,29 @@ class GoalRepository(context: Context) {
                 original
             } else {
                 var goal = original
-                val currentStart = periodStart(goal.recurrence, now)
+                val currentStart = RecurrenceSchedule.periodStart(goal, now)
+                val currentEnd = RecurrenceSchedule.periodEnd(goal, now)
                 val last = goal.lastCompletedAt
-                if (goal.completed && last != null && periodStart(goal.recurrence, last) != currentStart) {
+                if (goal.completed && last != null &&
+                    RecurrenceSchedule.periodStart(goal, last) != currentStart
+                ) {
                     goal = goal.copy(
                         completed = false,
                         completedAt = null,
-                        dueDate = periodEnd(goal.recurrence, now)
+                        dueDate = currentEnd
                     )
                     changed = true
                 }
                 if (!goal.completed && last != null && goal.streak != 0) {
-                    val lastStart = periodStart(goal.recurrence, last)
-                    val prevStart = periodStart(goal.recurrence, currentStart - 1)
+                    val lastStart = RecurrenceSchedule.periodStart(goal, last)
+                    val prevStart = RecurrenceSchedule.previousPeriodStart(goal, currentStart)
                     if (lastStart < prevStart) {
                         goal = goal.copy(streak = 0)
                         changed = true
                     }
                 }
-                if (goal.dueDate == null) {
-                    goal = goal.copy(dueDate = periodEnd(goal.recurrence, now))
+                if (goal.dueDate != currentEnd) {
+                    goal = goal.copy(dueDate = currentEnd)
                     changed = true
                 }
                 goal

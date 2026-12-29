@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.Priority
 import com.chicoestudioso.listapp.data.Recurrence
+import com.chicoestudioso.listapp.data.RecurrenceSchedule
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalCompactMode
@@ -202,7 +203,7 @@ fun GoalCard(
 
                 val indicators = mutableListOf<String>()
                 if (goal.recurrence != Recurrence.NONE) {
-                    indicators.add("🔁 " + goal.recurrence.label)
+                    indicators.add("🔁 " + RecurrenceSchedule.label(goal))
                 }
                 if (goal.streak > 0) {
                     indicators.add("🔥 Racha ${goal.streak}")

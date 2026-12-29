@@ -13,6 +13,7 @@ internal object AttachmentJson {
                     put("mimeType", attachment.mimeType)
                     put("localPath", attachment.localPath)
                     put("sizeBytes", attachment.sizeBytes)
+                    put("encrypted", attachment.encrypted)
                 }
             )
         }
@@ -31,7 +32,8 @@ internal object AttachmentJson {
                         name = obj.optString("name").ifBlank { "archivo" },
                         mimeType = obj.optString("mimeType").ifBlank { "application/octet-stream" },
                         localPath = path,
-                        sizeBytes = obj.optLong("sizeBytes", 0L)
+                        sizeBytes = obj.optLong("sizeBytes", 0L),
+                        encrypted = obj.optBoolean("encrypted", false)
                     )
                 )
             }
@@ -72,6 +74,8 @@ object NoteJson {
                     put("attachments", AttachmentJson.encode(note.attachments))
                     if (note.passwordHash != null) put("passwordHash", note.passwordHash)
                     if (note.passwordSalt != null) put("passwordSalt", note.passwordSalt)
+                    if (note.encryptedPayload != null) put("encryptedPayload", note.encryptedPayload)
+                    if (note.reminderAt != null) put("reminderAt", note.reminderAt) else put("reminderAt", JSONObject.NULL)
                 }
             )
         }
@@ -99,7 +103,13 @@ object NoteJson {
                     tags = parseStringList(obj.optJSONArray("tags")),
                     attachments = AttachmentJson.decode(obj.optJSONArray("attachments")),
                     passwordHash = obj.optString("passwordHash").takeIf { it.isNotBlank() },
-                    passwordSalt = obj.optString("passwordSalt").takeIf { it.isNotBlank() }
+                    passwordSalt = obj.optString("passwordSalt").takeIf { it.isNotBlank() },
+                    encryptedPayload = obj.optString("encryptedPayload").takeIf { it.isNotBlank() },
+                    reminderAt = if (obj.has("reminderAt") && !obj.isNull("reminderAt")) {
+                        obj.optLong("reminderAt")
+                    } else {
+                        null
+                    }
                 )
             )
         }
