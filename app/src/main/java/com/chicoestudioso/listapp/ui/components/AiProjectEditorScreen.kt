@@ -41,7 +41,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -382,7 +381,7 @@ fun AiProjectEditorScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
+            DictationTextField(
                 value = title,
                 onValueChange = {
                     title = it
@@ -400,31 +399,16 @@ fun AiProjectEditorScreen(
                 } else {
                     null
                 },
-                trailingIcon = {
-                    DictationButton(
-                        currentText = title,
-                        onTextChange = {
-                            title = it
-                            showTitleError = false
-                        },
-                        fieldDescription = "el nombre del proyecto"
-                    )
-                },
+                fieldDescription = "el nombre del proyecto",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
+            DictationTextField(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text("Descripción / objetivo del proyecto") },
-                trailingIcon = {
-                    DictationButton(
-                        currentText = description,
-                        onTextChange = { description = it },
-                        fieldDescription = "la descripción del proyecto"
-                    )
-                },
+                fieldDescription = "la descripción del proyecto",
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -443,18 +427,12 @@ fun AiProjectEditorScreen(
                 }
             }
 
-            OutlinedTextField(
+            DictationTextField(
                 value = prompt,
                 onValueChange = { prompt = it },
                 label = { Text("Instrucciones para IA code / prompt") },
                 placeholder = { Text("Contexto, stack, requisitos, cosas a tener en cuenta...") },
-                trailingIcon = {
-                    DictationButton(
-                        currentText = prompt,
-                        onTextChange = { prompt = it },
-                        fieldDescription = "las instrucciones para la IA"
-                    )
-                },
+                fieldDescription = "las instrucciones para la IA",
                 minLines = 4,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -514,17 +492,11 @@ fun AiProjectEditorScreen(
 
             Text("Etiquetas", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                DictationTextField(
                     value = tagInput,
                     onValueChange = { tagInput = it },
                     label = { Text("Añadir etiqueta") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = tagInput,
-                            onTextChange = { tagInput = it },
-                            fieldDescription = "la nueva etiqueta"
-                        )
-                    },
+                    fieldDescription = "la nueva etiqueta",
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -554,17 +526,11 @@ fun AiProjectEditorScreen(
 
             Text("Pasos", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                DictationTextField(
                     value = stepInput,
                     onValueChange = { stepInput = it },
                     label = { Text("Añadir paso") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = stepInput,
-                            onTextChange = { stepInput = it },
-                            fieldDescription = "el nuevo paso"
-                        )
-                    },
+                    fieldDescription = "el nuevo paso",
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -628,17 +594,11 @@ fun AiProjectEditorScreen(
 
             Text("Ideas y mejoras", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                DictationTextField(
                     value = ideaInput,
                     onValueChange = { ideaInput = it },
                     label = { Text("Añadir idea") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = ideaInput,
-                            onTextChange = { ideaInput = it },
-                            fieldDescription = "la nueva idea"
-                        )
-                    },
+                    fieldDescription = "la nueva idea",
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -719,17 +679,11 @@ fun AiProjectEditorScreen(
                 color = comic.muted
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                DictationTextField(
                     value = transcriptInput,
                     onValueChange = { transcriptInput = it },
                     label = { Text("Texto dictado o pegado") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = transcriptInput,
-                            onTextChange = { transcriptInput = it },
-                            fieldDescription = "la nueva transcripción"
-                        )
-                    },
+                    fieldDescription = "la nueva transcripción",
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -881,17 +835,11 @@ fun AiProjectEditorScreen(
             onDismissRequest = { editingTranscript = null },
             title = { Text("Transcripción") },
             text = {
-                OutlinedTextField(
+                DictationTextField(
                     value = transcriptEditText,
                     onValueChange = { transcriptEditText = it },
                     label = { Text("Texto transcrito") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = transcriptEditText,
-                            onTextChange = { transcriptEditText = it },
-                            fieldDescription = "el texto transcrito"
-                        )
-                    },
+                    fieldDescription = "el texto transcrito",
                     minLines = 4,
                     modifier = Modifier.fillMaxWidth()
                 )

@@ -260,7 +260,7 @@ fun NoteEditorScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
+            DictationTextField(
                 value = title,
                 onValueChange = {
                     title = it
@@ -278,16 +278,7 @@ fun NoteEditorScreen(
                 } else {
                     null
                 },
-                trailingIcon = {
-                    DictationButton(
-                        currentText = title,
-                        onTextChange = {
-                            title = it
-                            showEmptyError = false
-                        },
-                        fieldDescription = "el título de la nota"
-                    )
-                },
+                fieldDescription = "el título de la nota",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -309,32 +300,20 @@ fun NoteEditorScreen(
             }
 
             if (isChecklist) {
-                OutlinedTextField(
+                DictationTextField(
                     value = content,
                     onValueChange = { content = it },
                     label = { Text("Descripción (opcional)") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = content,
-                            onTextChange = { content = it },
-                            fieldDescription = "la descripción de la nota"
-                        )
-                    },
+                    fieldDescription = "la descripción de la nota",
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
+                    DictationTextField(
                         value = checklistInput,
                         onValueChange = { checklistInput = it },
                         label = { Text("Añadir tarea") },
-                        trailingIcon = {
-                            DictationButton(
-                                currentText = checklistInput,
-                                onTextChange = { checklistInput = it },
-                                fieldDescription = "la nueva tarea"
-                            )
-                        },
+                        fieldDescription = "la nueva tarea",
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -390,17 +369,11 @@ fun NoteEditorScreen(
                     }
                 }
             } else {
-                OutlinedTextField(
+                DictationTextField(
                     value = content,
                     onValueChange = { content = it },
                     label = { Text("Escribe tu nota...") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = content,
-                            onTextChange = { content = it },
-                            fieldDescription = "el contenido de la nota"
-                        )
-                    },
+                    fieldDescription = "el contenido de la nota",
                     minLines = 8,
                     modifier = Modifier.fillMaxWidth()
                 )

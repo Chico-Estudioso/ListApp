@@ -96,7 +96,7 @@ fun GoalEditorDialog(
                     .heightIn(max = 480.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                OutlinedTextField(
+                DictationTextField(
                     value = title,
                     onValueChange = {
                         title = it
@@ -114,16 +114,7 @@ fun GoalEditorDialog(
                     } else {
                         null
                     },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = title,
-                            onTextChange = {
-                                title = it
-                                showTitleError = false
-                            },
-                            fieldDescription = "el título del objetivo"
-                        )
-                    },
+                    fieldDescription = "el título del objetivo",
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -221,17 +212,11 @@ fun GoalEditorDialog(
                 Text("Subtareas", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
+                    DictationTextField(
                         value = subtaskInput,
                         onValueChange = { subtaskInput = it },
                         label = { Text("Añadir subtarea") },
-                        trailingIcon = {
-                            DictationButton(
-                                currentText = subtaskInput,
-                                onTextChange = { subtaskInput = it },
-                                fieldDescription = "la nueva subtarea"
-                            )
-                        },
+                        fieldDescription = "la nueva subtarea",
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )

@@ -13,7 +13,9 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,25 +28,106 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.chicoestudioso.listapp.data.AppSettings
 import com.chicoestudioso.listapp.data.DictationLanguage
+import com.chicoestudioso.listapp.data.DictationTextEdit
 import com.chicoestudioso.listapp.data.DictationVocabulary
 import java.util.Locale
+
+/**
+ * Campo de texto con micrófono integrado que inserta el dictado en la posición del
+ * cursor o sustituye la selección actual, en lugar de añadir siempre al final.
+ */
+@Composable
+fun DictationTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    fieldDescription: String,
+    modifier: Modifier = Modifier,
+    label: @Composable (() -> Unit)? = null,
+    placeholder: @Composable (() -> Unit)? = null,
+    supportingText: @Composable (() -> Unit)? = null,
+    isError: Boolean = false,
+    singleLine: Boolean = false,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    maxLength: Int? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    controller: DictationController? = null
+) {
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val latestMaxLength by rememberUpdatedState(maxLength)
+    var fieldValue by remember {
+        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+    }
+    val displayValue = if (fieldValue.text == value) {
+        fieldValue
+    } else {
+        TextFieldValue(value, TextRange(value.length))
+    }
+    val updateValue: (TextFieldValue) -> Unit = { newValue ->
+        val limit = latestMaxLength
+        val constrained = if (limit != null && newValue.text.length > limit) {
+            val text = newValue.text.take(limit)
+            val start = newValue.selection.start.coerceIn(0, text.length)
+            val end = newValue.selection.end.coerceIn(0, text.length)
+            TextFieldValue(
+                text = text,
+                selection = TextRange(start, end),
+                composition = null
+            )
+        } else {
+            newValue
+        }
+        fieldValue = constrained
+        latestOnValueChange(constrained.text)
+    }
+
+    OutlinedTextField(
+        value = displayValue,
+        onValueChange = updateValue,
+        modifier = modifier,
+        enabled = enabled,
+        readOnly = readOnly,
+        label = label,
+        placeholder = placeholder,
+        supportingText = supportingText,
+        isError = isError,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        keyboardOptions = keyboardOptions,
+        trailingIcon = {
+            DictationButton(
+                fieldValue = displayValue,
+                onFieldValueChange = updateValue,
+                fieldDescription = fieldDescription,
+                enabled = enabled && !readOnly,
+                controller = controller
+            )
+        }
+    )
+}
 
 /**
  * Micrófono reutilizable para cualquier campo de texto.
  *
  * Colócalo como `trailingIcon` del `OutlinedTextField` correspondiente: inicia el
  * reconocedor del sistema en la propia app, va mostrando el texto provisional en el
- * campo y, al terminar, inserta el resultado corregido con el vocabulario de dictado.
+ * campo y, al terminar, inserta el resultado corregido con el vocabulario de dictado
+ * en la posición del cursor o sobre la selección actual.
  */
 @Composable
 fun DictationButton(
-    currentText: String,
-    onTextChange: (String) -> Unit,
+    fieldValue: TextFieldValue,
+    onFieldValueChange: (TextFieldValue) -> Unit,
     fieldDescription: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -52,12 +135,13 @@ fun DictationButton(
 ) {
     val context = LocalContext.current
     var isListening by remember { mutableStateOf(false) }
-    val latestText by rememberUpdatedState(currentText)
-    val latestOnTextChange by rememberUpdatedState(onTextChange)
+    val latestValue by rememberUpdatedState(fieldValue)
+    val latestOnFieldValueChange by rememberUpdatedState(onFieldValueChange)
+    val ownsController = controller == null
     val ctrl = controller ?: remember(context) { DictationController(context.applicationContext) }
 
     DisposableEffect(ctrl) {
-        onDispose { ctrl.destroy() }
+        onDispose { if (ownsController) ctrl.destroy() }
     }
 
     fun beginRecognition() {
@@ -70,8 +154,8 @@ fun DictationButton(
             return
         }
         ctrl.start(
-            initialText = latestText,
-            onTextChange = { latestOnTextChange(it) },
+            initialValue = latestValue,
+            onValueChange = { latestOnFieldValueChange(it) },
             onStateChange = { isListening = it },
             onError = { message ->
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -130,23 +214,30 @@ fun DictationButton(
 class DictationController(private val context: Context) {
 
     private var recognizer: SpeechRecognizer? = null
-    private var baseText: String = ""
+    private var baseValue: TextFieldValue = TextFieldValue()
+    private var insertionStart: Int = 0
+    private var insertionEnd: Int = 0
     private var latestPartial: String = ""
     private var active: Boolean = false
-    private var onTextChange: ((String) -> Unit)? = null
+    private var onValueChange: ((TextFieldValue) -> Unit)? = null
     private var onStateChange: ((Boolean) -> Unit)? = null
     private var onError: ((String) -> Unit)? = null
 
     fun start(
-        initialText: String,
-        onTextChange: (String) -> Unit,
+        initialValue: TextFieldValue,
+        onValueChange: (TextFieldValue) -> Unit,
         onStateChange: (Boolean) -> Unit,
         onError: (String) -> Unit
     ) {
         if (active) return
-        baseText = initialText
+        baseValue = initialValue
+        val length = initialValue.text.length
+        val selectionStart = minOf(initialValue.selection.start, initialValue.selection.end)
+        val selectionEnd = maxOf(initialValue.selection.start, initialValue.selection.end)
+        insertionStart = selectionStart.coerceIn(0, length)
+        insertionEnd = selectionEnd.coerceIn(insertionStart, length)
         latestPartial = ""
-        this.onTextChange = onTextChange
+        this.onValueChange = onValueChange
         this.onStateChange = onStateChange
         this.onError = onError
         val speechRecognizer = recognizer ?: runCatching {
@@ -181,15 +272,27 @@ class DictationController(private val context: Context) {
         runCatching { recognizer?.cancel() }
         runCatching { recognizer?.destroy() }
         recognizer = null
-        onTextChange = null
+        onValueChange = null
         onStateChange = null
         onError = null
     }
 
-    private fun appendToBase(text: String): String {
-        if (baseText.isEmpty()) return text
-        if (baseText.last().isWhitespace()) return baseText + text
-        return "$baseText $text"
+    /**
+     * Reemplaza la selección guardada al iniciar el dictado por [text], añadiendo un
+     * espacio de separación si hace falta para no pegar palabras con el texto vecino.
+     */
+    private fun replaceSelection(text: String): TextFieldValue {
+        if (text.isBlank()) return baseValue
+        val result = DictationTextEdit.insert(
+            base = baseValue.text,
+            selectionStart = insertionStart,
+            selectionEnd = insertionEnd,
+            spoken = text
+        )
+        return TextFieldValue(
+            text = result.text,
+            selection = TextRange(result.cursor)
+        )
     }
 
     private val listener = object : RecognitionListener {
@@ -202,7 +305,7 @@ class DictationController(private val context: Context) {
         override fun onError(error: Int) {
             if (!active) return
             active = false
-            onTextChange?.invoke(baseText)
+            onValueChange?.invoke(baseValue)
             onStateChange?.invoke(false)
             onError?.invoke(errorMessage(error))
         }
@@ -216,16 +319,16 @@ class DictationController(private val context: Context) {
                 ?.trim()
                 .orEmpty()
                 .ifBlank { latestPartial }
-            val finalText = if (recognised.isBlank()) {
-                baseText
+            val finalValue = if (recognised.isBlank()) {
+                baseValue
             } else {
                 val corrected = DictationVocabulary.applyCorrections(
                     recognised,
                     AppSettings.dictationVocabulary(context)
                 )
-                appendToBase(corrected)
+                replaceSelection(corrected)
             }
-            onTextChange?.invoke(finalText)
+            onValueChange?.invoke(finalValue)
             onStateChange?.invoke(false)
         }
 
@@ -238,7 +341,7 @@ class DictationController(private val context: Context) {
                 .orEmpty()
             if (partial.isNotBlank()) {
                 latestPartial = partial
-                onTextChange?.invoke(appendToBase(partial))
+                onValueChange?.invoke(replaceSelection(partial))
             }
         }
 

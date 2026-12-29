@@ -39,7 +39,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
@@ -630,18 +629,12 @@ private fun RecipeNotesPage(
         Text("✅ He cocinado esta receta")
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        DictationTextField(
             value = suggestionInput,
             onValueChange = onSuggestionInputChange,
             label = { Text("Nueva sugerencia") },
             placeholder = { Text("Ej.: La próxima vez añadir menos sal") },
-            trailingIcon = {
-                DictationButton(
-                    currentText = suggestionInput,
-                    onTextChange = onSuggestionInputChange,
-                    fieldDescription = "la nueva sugerencia"
-                )
-            },
+            fieldDescription = "la nueva sugerencia",
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(6.dp))

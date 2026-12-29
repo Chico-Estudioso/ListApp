@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.Guide
 import com.chicoestudioso.listapp.data.GuideMarkdown
 import com.chicoestudioso.listapp.data.GuideViewModel
-import com.chicoestudioso.listapp.ui.components.DictationButton
+import com.chicoestudioso.listapp.ui.components.DictationTextField
 import com.chicoestudioso.listapp.ui.components.LinkifiedText
 import com.chicoestudioso.listapp.ui.components.MarkdownText
 import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
@@ -670,48 +670,30 @@ private fun GuideEditorScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            OutlinedTextField(
+            DictationTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text("Título") },
                 singleLine = true,
-                trailingIcon = {
-                    DictationButton(
-                        currentText = title,
-                        onTextChange = { title = it },
-                        fieldDescription = "el título de la guía"
-                    )
-                },
+                fieldDescription = "el título de la guía",
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            DictationTextField(
                 value = topic,
                 onValueChange = { topic = it },
                 label = { Text("Tema") },
                 placeholder = { Text("Web y Firebase, Compilación, General...") },
                 singleLine = true,
-                trailingIcon = {
-                    DictationButton(
-                        currentText = topic,
-                        onTextChange = { topic = it },
-                        fieldDescription = "el tema de la guía"
-                    )
-                },
+                fieldDescription = "el tema de la guía",
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            DictationTextField(
                 value = summary,
                 onValueChange = { summary = it },
                 label = { Text("Resumen (opcional)") },
                 minLines = 2,
                 maxLines = 4,
-                trailingIcon = {
-                    DictationButton(
-                        currentText = summary,
-                        onTextChange = { summary = it },
-                        fieldDescription = "el resumen de la guía"
-                    )
-                },
+                fieldDescription = "el resumen de la guía",
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
@@ -771,19 +753,13 @@ private fun GuideEditorScreen(
                     }
                 }
             } else {
-                OutlinedTextField(
+                DictationTextField(
                     value = content,
                     onValueChange = { content = it },
                     label = { Text("Markdown") },
                     placeholder = { Text("Escribe aquí la guía en Markdown...\n\n# Título\n## Sección\n- Elemento de lista\n\n```bash\ncomando --opcion\n```") },
                     minLines = 12,
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = content,
-                            onTextChange = { content = it },
-                            fieldDescription = "el contenido Markdown de la guía"
-                        )
-                    },
+                    fieldDescription = "el contenido Markdown de la guía",
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
