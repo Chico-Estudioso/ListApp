@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,6 +82,7 @@ fun AiTemplatesScreen(
     var editorTemplate by remember { mutableStateOf<AiStructureTemplate?>(null) }
     var editorVisible by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<AiStructureTemplate?>(null) }
+    BackHandler(onBack = onBack)
 
     if (editorVisible) {
         AiTemplateEditorScreen(
@@ -292,6 +294,7 @@ private fun AiTemplateEditorScreen(
     onSave: (AiStructureTemplate) -> Unit
 ) {
     val comic = LocalComicColors.current
+    BackHandler(onBack = onBack)
     var title by remember(template?.id) { mutableStateOf(template?.title ?: "") }
     var content by remember(template?.id) { mutableStateOf(template?.content ?: "") }
     var showError by remember(template?.id) { mutableStateOf(false) }

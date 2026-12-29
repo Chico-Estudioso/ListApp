@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -41,7 +42,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.data.AutoCapitalize
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.Priority
 import com.chicoestudioso.listapp.data.Recurrence
@@ -135,9 +138,12 @@ fun GoalEditorDialog(
                 }
                 OutlinedTextField(
                     value = category,
-                    onValueChange = { category = it },
+                    onValueChange = { category = AutoCapitalize.apply(category, it) },
                     label = { Text("O escribe otra categoría") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences
+                    ),
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                 )
 

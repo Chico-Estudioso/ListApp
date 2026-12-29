@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -65,8 +66,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.data.AutoCapitalize
 import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.data.RecipeImport
@@ -454,11 +457,14 @@ fun RecipesScreen(
                     OutlinedTextField(
                         value = pasteText,
                         onValueChange = {
-                            pasteText = it
+                            pasteText = AutoCapitalize.apply(pasteText, it)
                             pasteError = null
                         },
                         label = { Text("Receta generada por IA") },
                         placeholder = { Text("# Título de la receta\n## Lista de la compra\n...") },
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences
+                        ),
                         minLines = 8,
                         isError = pasteError != null,
                         supportingText = pasteError?.let { message ->

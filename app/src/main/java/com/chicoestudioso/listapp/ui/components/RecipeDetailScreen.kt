@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -100,6 +101,7 @@ fun RecipeDetailScreen(
     var checkedIngredients by remember(recipe.id) { mutableStateOf(emptySet<Int>()) }
     var suggestionInput by remember(recipe.id) { mutableStateOf("") }
     var pendingPhotoStep by remember(recipe.id) { mutableStateOf<Int?>(null) }
+    BackHandler(onBack = onBack)
 
     val stepPhotoLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +70,7 @@ import com.chicoestudioso.listapp.data.PortfolioMember
 import com.chicoestudioso.listapp.data.PortfolioThread
 import com.chicoestudioso.listapp.data.PortfolioUiState
 import com.chicoestudioso.listapp.data.PortfolioViewModel
+import com.chicoestudioso.listapp.data.AutoCapitalize
 import com.chicoestudioso.listapp.ui.components.DictationTextField
 import com.chicoestudioso.listapp.ui.components.LinkifiedText
 import com.chicoestudioso.listapp.ui.components.MarkdownText
@@ -100,6 +103,7 @@ fun ForumScreen(
     val state by viewModel.state.collectAsState()
     var selectedThread by remember { mutableStateOf<PortfolioThread?>(null) }
     var showNewThread by remember { mutableStateOf(false) }
+    BackHandler(onBack = onBack)
 
     LaunchedEffect(Unit) { viewModel.syncSession() }
     LaunchedEffect(state.session?.userId) {
@@ -558,6 +562,7 @@ private fun ThreadDetailScreen(
 ) {
     val comic = LocalComicColors.current
     val scope = rememberCoroutineScope()
+    BackHandler(onBack = onBack)
     var comments by remember(thread.slug) { mutableStateOf<List<PortfolioComment>?>(null) }
     var loadError by remember(thread.slug) { mutableStateOf<String?>(null) }
     var reply by remember(thread.slug) { mutableStateOf("") }
@@ -824,9 +829,12 @@ private fun NewThreadDialog(
             ) {
                 OutlinedTextField(
                     value = title,
-                    onValueChange = { if (it.length <= 150) title = it },
+                    onValueChange = { if (it.length <= 150) title = AutoCapitalize.apply(title, it) },
                     label = { Text("Título") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
