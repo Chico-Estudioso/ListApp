@@ -2,7 +2,7 @@
 
 ## Contexto
 - `ListApp`: app **Android** (Kotlin + Jetpack Compose, Material 3) de listas de objetivos con subtareas, hábitos recurrentes con rachas, estadísticas, widget, notificaciones desplegables con checkboxes, recordatorios individuales con snooze, búsqueda, etiquetas, orden manual arrastrando, modo oscuro/paletas, accesibilidad TalkBack, bloc de notas con contraseña y adjuntos, Proyectos IA con voz/transcripción/Markdown/plantillas de estructura, recetario con importación desde IA, categoría Guías con Markdown y futura conexión web, dictado por voz reutilizable con vocabulario y detección español/inglés, cuenta web con inicio de sesión y foro de la categoría ListApp del portfolio (Firebase Auth/Firestore REST), **Acciones rápidas** (parser en español, vista previa, alarma/temporizador/enlaces/mapas/llamadas/apps, inserción directa en Google Calendar y OCR local con ML Kit para texto e imágenes compartidas), **monitor de uso de Claude Code**, **Repos** (seguimiento de repositorios de GitHub con novedades traducidas/resumidas con IA opcional o ML Kit local), actualizador integrado desde GitHub Releases y backup JSON unificado.
-- Remoto GitHub: `Chico-Estudioso/ListApp`, rama por defecto `main`. Versión actual: 0.22.0.
+- Remoto GitHub: `Chico-Estudioso/ListApp`, rama por defecto `main`. Versión actual: 0.22.1.
 - `minSdk 26`, `targetSdk 35`, AGP 8.7.3, Kotlin 2.0.21, Gradle 8.9 (wrapper), JDK 17.
 
 ## Comandos
