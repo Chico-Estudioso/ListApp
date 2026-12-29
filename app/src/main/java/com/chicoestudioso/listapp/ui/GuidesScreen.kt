@@ -1,5 +1,8 @@
 package com.chicoestudioso.listapp.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -502,6 +505,7 @@ private fun GuideDetailScreen(
     onDelete: () -> Unit
 ) {
     val comic = LocalComicColors.current
+    val context = LocalContext.current
     BackHandler(onBack = onBack)
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
 
@@ -545,6 +549,23 @@ private fun GuideDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            ComicOutlinedButton(
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                            as? ClipboardManager
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(
+                            ClipData.newPlainText("Guía Markdown", guide.content)
+                        )
+                        Toast.makeText(context, "Markdown copiado", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Copiar Markdown de la guía" }
+            ) {
+                Text("📋 Copiar Markdown de la guía")
+            }
             Text(
                 text = guide.title.ifBlank { "Guía sin título" },
                 style = MaterialTheme.typography.headlineMedium,

@@ -147,3 +147,4 @@
 ### Pendiente
 - Probar en dispositivo el cifrado de adjuntos de notas protegidas y la restauración de la papelera con archivos reales.
 - Comprobar la fusión de copias entre dos dispositivos con cambios simultáneos.
+- **Release 0.22.1**: botón visible en la parte superior del detalle de cada guía para copiar su Markdown completo al portapapeles.
