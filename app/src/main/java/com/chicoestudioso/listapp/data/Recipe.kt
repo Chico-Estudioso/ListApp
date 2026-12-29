@@ -36,6 +36,7 @@ data class Recipe(
     val coverImage: NoteAttachment? = null,
     /** Fotos asociadas a cada paso (stepIndex empieza en 0). */
     val stepPhotos: List<RecipeStepPhoto> = emptyList(),
+    val reminderAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

@@ -83,6 +83,7 @@ fun RecipeEditorScreen(
     var showTitleError by remember(recipe?.id) { mutableStateOf(false) }
     var coverImage by remember(recipe?.id) { mutableStateOf(recipe?.coverImage) }
     var newCoverPath by remember(recipe?.id) { mutableStateOf<String?>(null) }
+    var reminderAt by remember(recipe?.id) { mutableStateOf(recipe?.reminderAt) }
 
     val coverLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -144,6 +145,7 @@ fun RecipeEditorScreen(
                 lastCookedAt = recipe?.lastCookedAt,
                 coverImage = coverImage,
                 stepPhotos = recipe?.stepPhotos ?: emptyList(),
+                reminderAt = reminderAt,
                 createdAt = recipe?.createdAt ?: now,
                 updatedAt = now
             )
@@ -373,6 +375,13 @@ fun RecipeEditorScreen(
                     }
                 },
                 onRemoveAt = { index -> recommendations = recommendations.filterIndexed { i, _ -> i != index } }
+            )
+
+            ReminderPicker(
+                reminderAt = reminderAt,
+                onReminderChange = { reminderAt = it },
+                modifier = Modifier.fillMaxWidth(),
+                title = "Recordatorio de la receta"
             )
 
             Spacer(Modifier.height(24.dp))

@@ -81,6 +81,7 @@ import com.chicoestudioso.listapp.ui.components.ComicButton
 import com.chicoestudioso.listapp.ui.components.ComicOutlinedButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import com.chicoestudioso.listapp.ui.components.QuickActionButton
+import com.chicoestudioso.listapp.ui.components.ReminderPicker
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -191,8 +192,8 @@ fun GuidesScreen(
             title = { Text("¿Eliminar guía?", style = MaterialTheme.typography.headlineMedium) },
             text = {
                 Text(
-                    "Se eliminará «${target.title.ifBlank { "Guía sin título" }}». " +
-                        "Esta acción no se puede deshacer."
+                    "«${target.title.ifBlank { "Guía sin título" }}» se moverá a la papelera " +
+                        "y podrás recuperarla desde Ajustes."
                 )
             },
             confirmButton = {
@@ -618,6 +619,7 @@ private fun GuideEditorScreen(
     var summary by remember { mutableStateOf(guide.summary) }
     var tagsText by remember { mutableStateOf(guide.tags.joinToString(", ")) }
     var sourceUrl by remember { mutableStateOf(guide.sourceUrl) }
+    var reminderAt by remember { mutableStateOf(guide.reminderAt) }
     var content by remember { mutableStateOf(guide.content) }
     var preview by remember { mutableStateOf(guide.content.isNotBlank() && !isNew) }
 
@@ -630,6 +632,7 @@ private fun GuideEditorScreen(
             .filter { it.isNotBlank() }
             .distinct(),
         sourceUrl = sourceUrl,
+        reminderAt = reminderAt,
         content = content
     )
 
@@ -715,6 +718,13 @@ private fun GuideEditorScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth()
+            )
+
+            ReminderPicker(
+                reminderAt = reminderAt,
+                onReminderChange = { reminderAt = it },
+                modifier = Modifier.fillMaxWidth(),
+                title = "Recordatorio de la guía"
             )
 
             Row(

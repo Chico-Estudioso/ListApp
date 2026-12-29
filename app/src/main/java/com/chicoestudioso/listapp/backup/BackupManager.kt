@@ -33,14 +33,16 @@ object BackupManager {
     fun createBackup(context: Context): File? {
         val app = context.applicationContext
         return runCatching {
-            val json = BackupJson.encode(
+            val json = BackupJson.buildFromContext(
+                context = app,
                 goals = GoalRepository(app).loadGoals(),
                 notes = NoteRepository(app).loadNotes(),
                 aiProjects = AiProjectRepository(app).loadProjects(),
                 aiTemplates = AiTemplateRepository(app).loadTemplates(),
                 recipes = RecipeRepository(app).loadRecipes(),
                 mealPlan = MealPlanRepository(app).load(),
-                guides = GuideRepository(app).loadGuides()
+                guides = GuideRepository(app).loadGuides(),
+                includeAttachments = true
             )
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
             val file = File(backupsDir(app), "listapp-backup-$stamp.json")

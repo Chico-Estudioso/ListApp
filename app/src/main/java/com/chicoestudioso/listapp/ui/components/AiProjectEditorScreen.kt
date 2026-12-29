@@ -116,6 +116,7 @@ fun AiProjectEditorScreen(
     var structureTemplateIds by remember(project?.id) {
         mutableStateOf(project?.structureTemplateIds ?: emptyList())
     }
+    var reminderAt by remember(project?.id) { mutableStateOf(project?.reminderAt) }
     var files by remember(project?.id) { mutableStateOf(project?.files ?: emptyList()) }
     var transcripts by remember(project?.id) { mutableStateOf(project?.transcripts ?: emptyList()) }
     var newAttachmentPaths by remember(project?.id) { mutableStateOf(emptySet<String>()) }
@@ -179,6 +180,7 @@ fun AiProjectEditorScreen(
             transcripts = transcripts,
             tags = finalTags,
             structureTemplateIds = structureTemplateIds,
+            reminderAt = reminderAt,
             createdAt = project?.createdAt ?: now,
             updatedAt = now
         )
@@ -787,6 +789,13 @@ fun AiProjectEditorScreen(
             ) {
                 Text("📄 Vista previa y exportar Markdown")
             }
+
+            ReminderPicker(
+                reminderAt = reminderAt,
+                onReminderChange = { reminderAt = it },
+                modifier = Modifier.fillMaxWidth(),
+                title = "Recordatorio del proyecto"
+            )
 
             Spacer(Modifier.height(24.dp))
         }

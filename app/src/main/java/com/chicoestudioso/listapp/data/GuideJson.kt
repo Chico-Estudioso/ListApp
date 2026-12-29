@@ -18,6 +18,7 @@ object GuideJson {
                     put("tags", JSONArray(guide.tags))
                     put("order", guide.order)
                     put("sourceUrl", guide.sourceUrl)
+                    if (guide.reminderAt != null) put("reminderAt", guide.reminderAt)
                     put("createdAt", guide.createdAt)
                     put("updatedAt", guide.updatedAt)
                 }
@@ -41,6 +42,11 @@ object GuideJson {
                     tags = NoteJson.parseStringList(obj.optJSONArray("tags")),
                     order = obj.optInt("order", 0),
                     sourceUrl = obj.optString("sourceUrl"),
+                    reminderAt = if (obj.has("reminderAt") && !obj.isNull("reminderAt")) {
+                        obj.optLong("reminderAt")
+                    } else {
+                        null
+                    },
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                     updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
                 )

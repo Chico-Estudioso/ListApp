@@ -33,9 +33,11 @@ import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.Guide
 import com.chicoestudioso.listapp.data.Note
 import com.chicoestudioso.listapp.data.Recipe
+import com.chicoestudioso.listapp.repos.RepoNewsItem
+import com.chicoestudioso.listapp.repos.WatchedRepo
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 
-/** Buscador global que consulta a la vez objetivos, notas, proyectos IA, recetas y guías. */
+/** Buscador global que consulta a la vez objetivos, notas, proyectos IA, recetas, guías y repos. */
 @Composable
 fun GlobalSearchDialog(
     goals: List<Goal>,
@@ -43,11 +45,14 @@ fun GlobalSearchDialog(
     projects: List<AiProject>,
     recipes: List<Recipe>,
     guides: List<Guide>,
+    repos: List<WatchedRepo> = emptyList(),
+    repoNews: List<RepoNewsItem> = emptyList(),
     onOpenGoal: (Goal) -> Unit,
     onOpenNote: (Note) -> Unit,
     onOpenProject: (AiProject) -> Unit,
     onOpenRecipe: (Recipe) -> Unit,
     onOpenGuide: (Guide) -> Unit,
+    onOpenRepo: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val comic = LocalComicColors.current
@@ -95,8 +100,23 @@ fun GlobalSearchDialog(
                 guide.tags.any { it.lowercase().contains(text) }
         }
     }
+    val repoResults = remember(repos, text) {
+        if (text.isEmpty()) emptyList() else repos.filter { repo ->
+            repo.fullName.lowercase().contains(text) ||
+                repo.description.lowercase().contains(text) ||
+                repo.name.lowercase().contains(text)
+        }
+    }
+    val repoNewsResults = remember(repoNews, text) {
+        if (text.isEmpty()) emptyList() else repoNews.filter { item ->
+            item.title.lowercase().contains(text) ||
+                item.summary.lowercase().contains(text) ||
+                item.repoFullName.lowercase().contains(text) ||
+                item.kind.label.lowercase().contains(text)
+        }
+    }
     val total = goalResults.size + noteResults.size + projectResults.size + recipeResults.size +
-        guideResults.size
+        guideResults.size + repoResults.size + repoNewsResults.size
 
     ComicAlertDialog(
         onDismissRequest = onDismiss,
@@ -112,7 +132,7 @@ fun GlobalSearchDialog(
                     value = query,
                     onValueChange = { query = it },
                     label = { Text("Buscar en todo ListApp") },
-                    placeholder = { Text("Objetivos, notas, proyectos, recetas, guías...") },
+                    placeholder = { Text("Objetivos, notas, proyectos, recetas, guías, repos...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -121,7 +141,7 @@ fun GlobalSearchDialog(
 
                 if (text.isEmpty()) {
                     Text(
-                        "Escribe para buscar a la vez en objetivos, notas, proyectos IA, recetas y guías.",
+                        "Escribe para buscar a la vez en objetivos, notas, proyectos IA, recetas, guías y repositorios.",
                         style = MaterialTheme.typography.bodySmall,
                         color = comic.muted
                     )
@@ -205,6 +225,34 @@ fun GlobalSearchDialog(
                                 onClick = {
                                     onDismiss()
                                     onOpenGuide(guide)
+                                }
+                            )
+                        }
+                    }
+                    if (repoResults.isNotEmpty()) {
+                        SearchSection("Repositorios (${repoResults.size})")
+                        repoResults.take(6).forEach { repo ->
+                            SearchResultRow(
+                                title = "📦 ${repo.fullName}",
+                                subtitle = repo.description.ifBlank { "Repositorio vigilado" }
+                                    .replace('\n', ' ').take(80),
+                                onClick = {
+                                    onDismiss()
+                                    onOpenRepo()
+                                }
+                            )
+                        }
+                    }
+                    if (repoNewsResults.isNotEmpty()) {
+                        SearchSection("Novedades de Repos (${repoNewsResults.size})")
+                        repoNewsResults.take(6).forEach { item ->
+                            SearchResultRow(
+                                title = "${item.kind.emoji} ${item.title}",
+                                subtitle = "${item.repoFullName} · ${item.summary}"
+                                    .replace('\n', ' ').take(80),
+                                onClick = {
+                                    onDismiss()
+                                    onOpenRepo()
                                 }
                             )
                         }

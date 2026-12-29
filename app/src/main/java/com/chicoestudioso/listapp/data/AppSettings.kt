@@ -36,6 +36,9 @@ object AppSettings {
     private const val KEY_WEB_EXPIRES_AT = "web_expires_at"
     private const val KEY_LISTAPP_LAST_SYNC_AT = "listapp_last_sync_at"
     private const val KEY_QUICK_CALENDAR_ID = "quick_calendar_id"
+    private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_THEME_DARK_START = "theme_dark_start"
+    private const val KEY_THEME_LIGHT_START = "theme_light_start"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -68,6 +71,33 @@ object AppSettings {
         prefs(context).edit()
             .putBoolean(KEY_DARK_MODE, darkMode)
             .putString(KEY_PALETTE, palette.name)
+            .apply()
+    }
+
+    fun themeMode(context: Context): ThemeMode {
+        val name = prefs(context).getString(KEY_THEME_MODE, ThemeMode.MANUAL.name)
+            ?: ThemeMode.MANUAL.name
+        return runCatching { ThemeMode.valueOf(name) }.getOrDefault(ThemeMode.MANUAL)
+    }
+
+    /** Hora (minutos desde medianoche) a la que empieza el modo oscuro programado. */
+    fun themeDarkStart(context: Context): Int =
+        prefs(context).getInt(KEY_THEME_DARK_START, 20 * 60).coerceIn(0, 1439)
+
+    /** Hora (minutos desde medianoche) a la que comienza el modo claro programado. */
+    fun themeLightStart(context: Context): Int =
+        prefs(context).getInt(KEY_THEME_LIGHT_START, 7 * 60).coerceIn(0, 1439)
+
+    fun setThemeMode(
+        context: Context,
+        mode: ThemeMode,
+        darkStartMinute: Int = themeDarkStart(context),
+        lightStartMinute: Int = themeLightStart(context)
+    ) {
+        prefs(context).edit()
+            .putString(KEY_THEME_MODE, mode.name)
+            .putInt(KEY_THEME_DARK_START, darkStartMinute.coerceIn(0, 1439))
+            .putInt(KEY_THEME_LIGHT_START, lightStartMinute.coerceIn(0, 1439))
             .apply()
     }
 

@@ -2,6 +2,7 @@ package com.chicoestudioso.listapp.data
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.chicoestudioso.listapp.notifications.ItemReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,6 +11,7 @@ import java.util.UUID
 class GuideViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = GuideRepository(application)
+    private val app: Application get() = getApplication()
 
     private val _guides = MutableStateFlow(repository.loadGuides())
     val guides: StateFlow<List<Guide>> = _guides.asStateFlow()
@@ -34,6 +36,7 @@ class GuideViewModel(application: Application) : AndroidViewModel(application) {
         )
         val updated = _guides.value.filterNot { it.id == clean.id } + clean
         persist(updated)
+        syncReminder(clean)
         return clean
     }
 
@@ -49,11 +52,45 @@ class GuideViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun delete(id: String) {
+        val target = _guides.value.firstOrNull { it.id == id } ?: return
+        TrashStore.move(
+            context = app,
+            type = TrashType.GUIDE,
+            itemId = target.id,
+            title = target.title.ifBlank { "Guía sin título" },
+            payload = GuideJson.encode(listOf(target))
+        )
+        ItemReminderScheduler.cancel(app, ReminderItemType.GUIDE, id)
         persist(_guides.value.filterNot { it.id == id })
     }
 
+    fun restore(guide: Guide) {
+        val exists = _guides.value.any { it.id == guide.id }
+        val updated = if (exists) {
+            _guides.value.map { if (it.id == guide.id) guide else it }
+        } else {
+            _guides.value + guide
+        }
+        persist(updated)
+        syncReminder(guide)
+    }
+
     fun replaceAll(guides: List<Guide>) {
+        val oldIds = _guides.value.map { it.id }.toSet()
         persist(guides)
+        (oldIds - guides.map { it.id }.toSet()).forEach {
+            ItemReminderScheduler.cancel(app, ReminderItemType.GUIDE, it)
+        }
+        guides.forEach { syncReminder(it) }
+    }
+
+    private fun syncReminder(guide: Guide) {
+        val reminder = guide.reminderAt
+        if (reminder != null) {
+            ItemReminderScheduler.schedule(app, ReminderItemType.GUIDE, guide.id, reminder)
+        } else {
+            ItemReminderScheduler.cancel(app, ReminderItemType.GUIDE, guide.id)
+        }
     }
 
     private fun persist(guides: List<Guide>) {

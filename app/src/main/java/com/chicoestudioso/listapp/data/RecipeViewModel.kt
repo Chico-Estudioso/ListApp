@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import com.chicoestudioso.listapp.data.NoteFileStore
+import com.chicoestudioso.listapp.notifications.ItemReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,17 +47,40 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
             _recipes.value + saved
         }
         persist(updated)
+        syncReminder(saved)
     }
 
     fun deleteRecipe(recipeId: String) {
-        val target = _recipes.value.firstOrNull { it.id == recipeId }
-        target?.coverImage?.let { NoteFileStore.delete(it.localPath) }
-        target?.stepPhotos?.forEach { NoteFileStore.delete(it.attachment.localPath) }
+        val target = _recipes.value.firstOrNull { it.id == recipeId } ?: return
+        val filePaths = buildList {
+            target.coverImage?.let { add(it.localPath) }
+            target.stepPhotos.forEach { add(it.attachment.localPath) }
+        }
+        TrashStore.move(
+            context = app,
+            type = TrashType.RECIPE,
+            itemId = target.id,
+            title = target.title.ifBlank { "Receta sin título" },
+            payload = RecipeJson.encode(listOf(target)),
+            filePaths = filePaths
+        )
+        ItemReminderScheduler.cancel(app, ReminderItemType.RECIPE, recipeId)
         persist(_recipes.value.filterNot { it.id == recipeId })
         // Elimina también las entradas del menú semanal que apuntaban a esta receta.
         if (_mealPlan.value.any { it.recipeId == recipeId }) {
             replaceMealPlan(_mealPlan.value.filterNot { it.recipeId == recipeId })
         }
+    }
+
+    fun restoreRecipe(recipe: Recipe) {
+        val exists = _recipes.value.any { it.id == recipe.id }
+        val updated = if (exists) {
+            _recipes.value.map { if (it.id == recipe.id) recipe else it }
+        } else {
+            _recipes.value + recipe
+        }
+        persist(updated)
+        syncReminder(recipe)
     }
 
     fun importRecipePhoto(uri: Uri): NoteAttachment? = NoteFileStore.import(app, uri)
@@ -178,7 +202,21 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun replaceAll(recipes: List<Recipe>) {
+        val oldIds = _recipes.value.map { it.id }.toSet()
         persist(recipes)
+        (oldIds - recipes.map { it.id }.toSet()).forEach {
+            ItemReminderScheduler.cancel(app, ReminderItemType.RECIPE, it)
+        }
+        recipes.forEach { syncReminder(it) }
+    }
+
+    private fun syncReminder(recipe: Recipe) {
+        val reminder = recipe.reminderAt
+        if (reminder != null) {
+            ItemReminderScheduler.schedule(app, ReminderItemType.RECIPE, recipe.id, reminder)
+        } else {
+            ItemReminderScheduler.cancel(app, ReminderItemType.RECIPE, recipe.id)
+        }
     }
 
     private fun persist(recipes: List<Recipe>) {

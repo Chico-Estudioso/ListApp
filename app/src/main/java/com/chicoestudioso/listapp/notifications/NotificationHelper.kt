@@ -16,6 +16,7 @@ import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.GoalRepository
 import com.chicoestudioso.listapp.data.Priority
 import com.chicoestudioso.listapp.data.Recurrence
+import com.chicoestudioso.listapp.data.RecurrenceSchedule
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -245,7 +246,7 @@ object NotificationHelper {
             parts.add("☑ ${goal.subtasks.count { it.done }}/${goal.subtasks.size}")
         }
         if (goal.recurrence != Recurrence.NONE) {
-            parts.add("🔁 ${goal.recurrence.label}")
+            parts.add("🔁 ${RecurrenceSchedule.label(goal)}")
         }
         if (goal.streak > 0) {
             parts.add("🔥 ${goal.streak}")

@@ -45,6 +45,7 @@ import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.Note
 import com.chicoestudioso.listapp.data.Recipe
 import com.chicoestudioso.listapp.data.Recurrence
+import com.chicoestudioso.listapp.data.RecurrenceSchedule
 import com.chicoestudioso.listapp.ui.theme.ComicColors
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
@@ -341,7 +342,7 @@ fun StatsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.semantics(mergeDescendants = true) {
                                     contentDescription =
-                                        "${goal.title}, ${goal.recurrence.label}. Racha actual ${goal.streak}, mejor racha ${goal.bestStreak}"
+                                        "${goal.title}, ${RecurrenceSchedule.label(goal)}. Racha actual ${goal.streak}, mejor racha ${goal.bestStreak}"
                                 }
                             ) {
                                 Column(Modifier.weight(1f)) {
@@ -352,7 +353,7 @@ fun StatsScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        goal.recurrence.label,
+                                        RecurrenceSchedule.label(goal),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = comic.muted
                                     )

@@ -41,6 +41,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +72,9 @@ import com.chicoestudioso.listapp.ui.components.ComicButton
 import com.chicoestudioso.listapp.ui.components.ComicFloatingActionButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
 import com.chicoestudioso.listapp.ui.components.QuickActionButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -109,22 +113,34 @@ fun NotesScreen(
     var sort by rememberSaveable { mutableStateOf(NoteSort.UPDATED) }
     var editorNote by remember { mutableStateOf<Note?>(null) }
     var editorVisible by remember { mutableStateOf(false) }
+    var editorPassword by remember { mutableStateOf<String?>(null) }
     var unlockingNote by remember { mutableStateOf<Note?>(null) }
     var unlockedIds by remember { mutableStateOf(emptySet<String>()) }
+    var unlockedNotes by remember { mutableStateOf<Map<String, Note>>(emptyMap()) }
+    var unlockedPasswords by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val scope = rememberCoroutineScope()
+
+    fun clearUnlocked(id: String) {
+        unlockedIds = unlockedIds - id
+        unlockedNotes = unlockedNotes - id
+        unlockedPasswords = unlockedPasswords - id
+    }
 
     fun openNote(note: Note) {
         if (note.isProtected && note.id !in unlockedIds) {
             unlockingNote = note
         } else {
-            editorNote = note
+            editorNote = unlockedNotes[note.id] ?: note
+            editorPassword = unlockedPasswords[note.id]
             editorVisible = true
         }
     }
 
     fun closeEditor() {
         editorNote?.let { note ->
-            if (note.isProtected) unlockedIds = unlockedIds - note.id
+            if (note.isProtected) clearUnlocked(note.id)
         }
+        editorPassword = null
         editorNote = null
         editorVisible = false
     }
@@ -140,34 +156,40 @@ fun NotesScreen(
     if (editorVisible) {
         NoteEditorScreen(
             note = editorNote,
+            initialPassword = editorPassword,
             onBack = { closeEditor() },
-            onSave = { saved ->
-                viewModel.saveNote(saved)
-                unlockedIds = unlockedIds - saved.id
+            onSave = { saved, password ->
+                viewModel.saveNote(saved, password)
+                clearUnlocked(saved.id)
+                editorPassword = null
                 editorNote = null
                 editorVisible = false
                 Toast.makeText(context, "Nota guardada", Toast.LENGTH_SHORT).show()
             },
-            onDuplicate = { copySource ->
-                viewModel.saveNote(copySource)
-                viewModel.duplicateNote(copySource)
-                unlockedIds = unlockedIds - copySource.id
+            onDuplicate = { copySource, password ->
+                viewModel.saveNote(copySource, password)
+                viewModel.duplicateNote(copySource, password)
+                clearUnlocked(copySource.id)
+                editorPassword = null
                 editorNote = null
                 editorVisible = false
                 Toast.makeText(context, "Nota duplicada", Toast.LENGTH_SHORT).show()
             },
             onDelete = { target ->
                 viewModel.deleteNote(target.id)
-                unlockedIds = unlockedIds - target.id
+                clearUnlocked(target.id)
+                editorPassword = null
                 editorNote = null
                 editorVisible = false
+                Toast.makeText(context, "Nota movida a la papelera", Toast.LENGTH_SHORT).show()
             }
         )
         return
     }
 
-    val filtered = remember(notes, query, filter, sort, unlockedIds) {
-        val base = notes.filter { note ->
+    val displayNotes = notes.map { unlockedNotes[it.id] ?: it }
+    val filtered = remember(displayNotes, query, filter, sort, unlockedIds) {
+        val base = displayNotes.filter { note ->
             val locked = note.isProtected && note.id !in unlockedIds
             val matchesFilter = when (filter) {
                 NoteFilter.ALL -> true
@@ -320,12 +342,27 @@ fun NotesScreen(
         UnlockNoteDialog(
             note = note,
             onDismiss = { unlockingNote = null },
-            onSuccess = {
-                unlockedIds = unlockedIds + note.id
-                unlockingNote = null
-                val fresh = notes.firstOrNull { it.id == note.id } ?: note
-                editorNote = fresh
-                editorVisible = true
+            onSuccess = { password ->
+                scope.launch {
+                    val unlocked = withContext(Dispatchers.Default) {
+                        viewModel.unlockNote(note.id, password)
+                    }
+                    if (unlocked != null) {
+                        unlockedIds = unlockedIds + note.id
+                        unlockedNotes = unlockedNotes + (note.id to unlocked)
+                        unlockedPasswords = unlockedPasswords + (note.id to password)
+                        unlockingNote = null
+                        editorNote = unlocked
+                        editorPassword = password
+                        editorVisible = true
+                    } else {
+                        Toast.makeText(
+                            context,
+                            "No se pudo descifrar la nota",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             }
         )
     }
@@ -439,7 +476,7 @@ private fun NoteCard(
 @Composable
 private fun UnlockNoteDialog(
     note: Note,
-    onSuccess: () -> Unit,
+    onSuccess: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var password by remember { mutableStateOf("") }
@@ -479,7 +516,8 @@ private fun UnlockNoteDialog(
         confirmButton = {
             ComicButton(onClick = {
                 if (NoteSecurity.verify(password, note.passwordSalt, note.passwordHash)) {
-                    onSuccess()
+                    val entered = password
+                    onSuccess(entered)
                 } else {
                     error = true
                     password = ""

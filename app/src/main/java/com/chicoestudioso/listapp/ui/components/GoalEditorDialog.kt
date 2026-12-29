@@ -48,8 +48,8 @@ import com.chicoestudioso.listapp.data.AutoCapitalize
 import com.chicoestudioso.listapp.data.Goal
 import com.chicoestudioso.listapp.data.Priority
 import com.chicoestudioso.listapp.data.Recurrence
+import com.chicoestudioso.listapp.data.RecurrenceSchedule
 import com.chicoestudioso.listapp.data.SubTask
-import com.chicoestudioso.listapp.data.periodEnd
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import java.text.SimpleDateFormat
@@ -74,6 +74,16 @@ fun GoalEditorDialog(
     var priority by remember { mutableStateOf(goal?.priority ?: Priority.MEDIUM) }
     var dueDate by remember { mutableStateOf(goal?.dueDate) }
     var recurrence by remember { mutableStateOf(goal?.recurrence ?: Recurrence.NONE) }
+    var recurrenceDays by remember {
+        mutableStateOf(
+            goal?.recurrenceDays?.filter { it in 1..7 }?.distinct()?.sorted()
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf(1, 2, 3, 4, 5)
+        )
+    }
+    var recurrenceInterval by remember {
+        mutableStateOf((goal?.recurrenceInterval ?: 2).coerceIn(1, 365))
+    }
     var tags by remember { mutableStateOf(goal?.tags ?: emptyList()) }
     var tagInput by remember { mutableStateOf("") }
     var subtasks by remember { mutableStateOf(goal?.subtasks ?: emptyList()) }
@@ -173,11 +183,69 @@ fun GoalEditorDialog(
                             onClick = {
                                 recurrence = option
                                 if (option != Recurrence.NONE && dueDate == null) {
-                                    dueDate = periodEnd(option, System.currentTimeMillis())
+                                    val now = System.currentTimeMillis()
+                                    val preview = Goal(
+                                        title = "",
+                                        recurrence = option,
+                                        recurrenceDays = recurrenceDays,
+                                        recurrenceInterval = recurrenceInterval,
+                                        createdAt = goal?.createdAt ?: now
+                                    )
+                                    dueDate = RecurrenceSchedule.periodEnd(preview, now)
                                 }
                             },
                             label = { Text(recurrenceLabel(option)) }
                         )
+                    }
+                }
+                if (recurrence == Recurrence.WEEKDAYS) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Elige los días de la semana",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.muted
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        RecurrenceSchedule.weekdayLabels.forEach { (day, label) ->
+                            FilterChip(
+                                selected = day in recurrenceDays,
+                                onClick = {
+                                    recurrenceDays = if (day in recurrenceDays) {
+                                        val next = recurrenceDays - day
+                                        if (next.isEmpty()) recurrenceDays else next
+                                    } else {
+                                        (recurrenceDays + day).sorted()
+                                    }
+                                },
+                                label = { Text(label) },
+                                modifier = Modifier.semantics {
+                                    contentDescription = RecurrenceSchedule.weekdayNames[day] ?: label
+                                    stateDescription = if (day in recurrenceDays) "Seleccionado" else "No seleccionado"
+                                }
+                            )
+                        }
+                    }
+                }
+                if (recurrence == Recurrence.INTERVAL) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Repetir cada cuántos días",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = comic.muted
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(2, 3, 4, 5, 7, 10, 14, 30).forEach { days ->
+                            FilterChip(
+                                selected = recurrenceInterval == days,
+                                onClick = { recurrenceInterval = days },
+                                label = { Text("$days días") }
+                            )
+                        }
                     }
                 }
 
@@ -391,30 +459,34 @@ fun GoalEditorDialog(
                     showTitleError = true
                 } else {
                     val now = System.currentTimeMillis()
-                    val finalDue = when {
-                        recurrence != Recurrence.NONE && dueDate == null -> periodEnd(recurrence, now)
-                        else -> dueDate
+                    val draft = Goal(
+                        id = goal?.id ?: UUID.randomUUID().toString(),
+                        title = title.trim(),
+                        category = category.ifBlank { "General" }.trim(),
+                        priority = priority,
+                        dueDate = dueDate,
+                        completed = goal?.completed ?: false,
+                        createdAt = goal?.createdAt ?: now,
+                        subtasks = subtasks,
+                        recurrence = recurrence,
+                        recurrenceDays = if (recurrence == Recurrence.WEEKDAYS) recurrenceDays else emptyList(),
+                        recurrenceInterval = recurrenceInterval.coerceIn(1, 365),
+                        tags = tags.distinct(),
+                        order = goal?.order ?: 0,
+                        streak = goal?.streak ?: 0,
+                        bestStreak = goal?.bestStreak ?: 0,
+                        lastCompletedAt = goal?.lastCompletedAt,
+                        completedAt = goal?.completedAt,
+                        reminderAt = reminderAt,
+                        completionLog = goal?.completionLog ?: emptyList()
+                    )
+                    val finalDue = if (recurrence != Recurrence.NONE) {
+                        RecurrenceSchedule.periodEnd(draft, now)
+                    } else {
+                        dueDate
                     }
                     onSave(
-                        Goal(
-                            id = goal?.id ?: UUID.randomUUID().toString(),
-                            title = title.trim(),
-                            category = category.ifBlank { "General" }.trim(),
-                            priority = priority,
-                            dueDate = finalDue,
-                            completed = goal?.completed ?: false,
-                            createdAt = goal?.createdAt ?: now,
-                            subtasks = subtasks,
-                            recurrence = recurrence,
-                            tags = tags.distinct(),
-                            order = goal?.order ?: 0,
-                            streak = goal?.streak ?: 0,
-                            bestStreak = goal?.bestStreak ?: 0,
-                            lastCompletedAt = goal?.lastCompletedAt,
-                            completedAt = goal?.completedAt,
-                            reminderAt = reminderAt,
-                            completionLog = goal?.completionLog ?: emptyList()
-                        )
+                        draft.copy(dueDate = finalDue)
                     )
                 }
             }) {
@@ -444,4 +516,8 @@ private fun recurrenceLabel(recurrence: Recurrence): String = when (recurrence) 
     Recurrence.NONE -> "Ninguna"
     Recurrence.DAILY -> "Diaria"
     Recurrence.WEEKLY -> "Semanal"
+    Recurrence.WEEKDAYS -> "Días"
+    Recurrence.WEEKEND -> "Fin de semana"
+    Recurrence.INTERVAL -> "Cada X días"
+    Recurrence.MONTHLY -> "Mensual"
 }

@@ -132,11 +132,12 @@ con modo oscuro y 5 paletas seleccionables más una personalizada.
   en el apartado **ListApp** de `/secreto/listapp` en la web, con objetivos, notas, recetas,
   menú semanal, proyectos y plantillas IA, guías y copias JSON. Desde *Ajustes → Cuenta web y
   foro ListApp* se sube la copia actual a `listapp/{uid}` (hasta 1 MB UTF-8) o se descarga la
-  de la web; los adjuntos (fotos, audios y archivos) se quedan solo en el móvil. Las cuentas
-  admin se reconocen siempre como aprobadas al iniciar sesión.
+  de la web; los adjuntos (fotos, audios y archivos) viajan en base64 dentro del límite de
+  1 MB (hasta 600 KB decodificados al subir) y se restauran al descargar o fusionar. Las
+  cuentas admin se reconocen siempre como aprobadas al iniciar sesión.
 - **Copia de seguridad**: exportar/importar en un único JSON objetivos, notas, proyectos y
   plantillas IA, recetas, menú semanal y guías (compatible con backups antiguos de solo
-  objetivos; los archivos adjuntos no se incrustan). Además, **copia automática diaria**
+  objetivos; incluye ajustes y adjuntos en base64, con opción de fusionar o reemplazar al importar). Además, **copia automática diaria**
   opcional en Ajustes (conserva las 7 últimas en una carpeta interna y permite compartir la
   última copia).
 - **Actualizaciones integradas**: al abrir la app se comprueba automáticamente la última release
@@ -279,10 +280,11 @@ ofrecerá a los usuarios.
 - En Android 13+ se pide el permiso de notificaciones al abrir la app.
 - La notificación resumen solo se mantiene sincronizada si está visible; el botón de
   la campana en la barra superior (o Ajustes) la muestra/oculta manualmente.
-- Importar una copia **reemplaza** objetivos, notas y proyectos IA actuales. Los adjuntos no
-  viajan dentro del JSON de copia de seguridad.
-- La contraseña de una nota se guarda como hash salado y bloquea la visualización en la app;
-  no cifra el contenido en disco.
+- Importar una copia permite **fusionar** los datos (conserva lo local y añade lo nuevo) o
+  **reemplazar** objetivos, notas y proyectos IA actuales. Los adjuntos viajan dentro del JSON
+  en base64.
+- La contraseña de una nota se guarda como hash salado y su título, contenido, checklist,
+  etiquetas y adjuntos se cifran con AES-256-GCM y PBKDF2 en disco y en las copias.
 - **Voz y transcripción**: los botones de micrófono (`DictationButton`) usan
   `SpeechRecognizer` del sistema con resultados parciales en directo, pistas de vocabulario
   y detección de idioma (español/inglés) en Android 14+. En Android 11+ el manifest declara

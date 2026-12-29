@@ -22,7 +22,11 @@ data class NoteAttachment(
     val name: String,
     val mimeType: String = "application/octet-stream",
     val localPath: String,
-    val sizeBytes: Long = 0L
+    val sizeBytes: Long = 0L,
+    /** True cuando el archivo en disco está cifrado (adjunto de nota protegida). */
+    val encrypted: Boolean = false,
+    /** Ruta original cifrada mientras el adjunto está descifrado en caché (solo en memoria). */
+    val encryptedPath: String? = null
 )
 
 data class Note(
@@ -38,7 +42,10 @@ data class Note(
     val tags: List<String> = emptyList(),
     val attachments: List<NoteAttachment> = emptyList(),
     val passwordHash: String? = null,
-    val passwordSalt: String? = null
+    val passwordSalt: String? = null,
+    /** Contenido cifrado (AES-GCM) cuando la nota está protegida y bloqueada en disco. */
+    val encryptedPayload: String? = null,
+    val reminderAt: Long? = null
 ) {
     val isProtected: Boolean
         get() = !passwordHash.isNullOrBlank() && !passwordSalt.isNullOrBlank()
