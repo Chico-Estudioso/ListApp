@@ -34,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.data.AiStructureTemplate
 import com.chicoestudioso.listapp.data.AiTemplateViewModel
-import com.chicoestudioso.listapp.ui.components.DictationButton
+import com.chicoestudioso.listapp.ui.components.DictationTextField
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 import com.chicoestudioso.listapp.ui.theme.onColor
 import com.chicoestudioso.listapp.ui.theme.comicShadow
@@ -349,7 +348,7 @@ private fun AiTemplateEditorScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
+            DictationTextField(
                 value = title,
                 onValueChange = {
                     title = it
@@ -357,16 +356,7 @@ private fun AiTemplateEditorScreen(
                 },
                 label = { Text("Título de la plantilla") },
                 isError = showError && title.isBlank(),
-                trailingIcon = {
-                    DictationButton(
-                        currentText = title,
-                        onTextChange = {
-                            title = it
-                            showError = false
-                        },
-                        fieldDescription = "el título de la plantilla"
-                    )
-                },
+                fieldDescription = "el título de la plantilla",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -383,23 +373,14 @@ private fun AiTemplateEditorScreen(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
-            OutlinedTextField(
+            DictationTextField(
                 value = content,
                 onValueChange = {
                     content = it
                     showError = false
                 },
                 label = { Text("Prompt o método de estructura") },
-                trailingIcon = {
-                    DictationButton(
-                        currentText = content,
-                        onTextChange = {
-                            content = it
-                            showError = false
-                        },
-                        fieldDescription = "el contenido de la plantilla"
-                    )
-                },
+                fieldDescription = "el contenido de la plantilla",
                 minLines = 14,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -30,10 +30,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chicoestudioso.listapp.actions.CalendarInfo
@@ -92,6 +94,9 @@ fun QuickActionDialog(
 
     // Controlador compartido para poder iniciar el dictado desde fuera (widget).
     val controller = remember { DictationController(context.applicationContext) }
+    DisposableEffect(controller) {
+        onDispose { controller.destroy() }
+    }
 
     var command by remember { mutableStateOf(initialText) }
     val parsed: QuickAction? = remember(command) {
@@ -112,8 +117,8 @@ fun QuickActionDialog(
         {
             if (SpeechRecognizer.isRecognitionAvailable(context)) {
                 controller.start(
-                    initialText = command,
-                    onTextChange = { command = it },
+                    initialValue = TextFieldValue(command, TextRange(command.length)),
+                    onValueChange = { command = it.text },
                     onStateChange = { /* El botón de micrófono sirve como indicador visual */ },
                     onError = { message ->
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -275,19 +280,13 @@ fun QuickActionDialog(
                     .heightIn(max = 500.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                OutlinedTextField(
+                DictationTextField(
                     value = command,
                     onValueChange = { command = it },
                     label = { Text("¿Qué quieres hacer?") },
                     placeholder = { Text("Alarma a las 7:30, evento mañana a las 10, nota: ideas…") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = command,
-                            onTextChange = { command = it },
-                            fieldDescription = "acción rápida",
-                            controller = controller
-                        )
-                    },
+                    fieldDescription = "acción rápida",
+                    controller = controller,
                     minLines = 2,
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth()

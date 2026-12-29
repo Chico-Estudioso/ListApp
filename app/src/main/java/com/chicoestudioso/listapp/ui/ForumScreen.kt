@@ -68,7 +68,7 @@ import com.chicoestudioso.listapp.data.PortfolioMember
 import com.chicoestudioso.listapp.data.PortfolioThread
 import com.chicoestudioso.listapp.data.PortfolioUiState
 import com.chicoestudioso.listapp.data.PortfolioViewModel
-import com.chicoestudioso.listapp.ui.components.DictationButton
+import com.chicoestudioso.listapp.ui.components.DictationTextField
 import com.chicoestudioso.listapp.ui.components.LinkifiedText
 import com.chicoestudioso.listapp.ui.components.MarkdownText
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
@@ -699,19 +699,14 @@ private fun ThreadDetailScreen(
             }
 
             if (!thread.closed) {
-                OutlinedTextField(
+                DictationTextField(
                     value = reply,
-                    onValueChange = { if (it.length <= 2000) reply = it },
+                    onValueChange = { reply = it },
                     label = { Text("Escribe una respuesta") },
+                    fieldDescription = "Respuesta del hilo",
+                    maxLength = 2000,
                     modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = reply,
-                            onTextChange = { reply = it.take(2000) },
-                            fieldDescription = "Respuesta del hilo"
-                        )
-                    }
+                    minLines = 3
                 )
                 actionError?.let { message ->
                     Text(
@@ -841,19 +836,14 @@ private fun NewThreadDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                DictationTextField(
                     value = content,
-                    onValueChange = { if (it.length <= 50000) content = it },
+                    onValueChange = { content = it },
                     label = { Text("Contenido (Markdown)") },
+                    fieldDescription = "Contenido del hilo",
+                    maxLength = 50000,
                     modifier = Modifier.fillMaxWidth(),
-                    minLines = 6,
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = content,
-                            onTextChange = { content = it.take(50000) },
-                            fieldDescription = "Contenido del hilo"
-                        )
-                    }
+                    minLines = 6
                 )
                 Text(
                     text = "Los hilos nuevos pasan por revisión antes de publicarse en la web.",

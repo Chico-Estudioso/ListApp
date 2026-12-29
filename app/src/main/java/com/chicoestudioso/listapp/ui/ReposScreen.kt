@@ -34,7 +34,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,7 +63,7 @@ import com.chicoestudioso.listapp.repos.WatchedRepo
 import com.chicoestudioso.listapp.ui.components.ComicAlertDialog
 import com.chicoestudioso.listapp.ui.components.ComicButton
 import com.chicoestudioso.listapp.ui.components.ComicTopAppBar
-import com.chicoestudioso.listapp.ui.components.DictationButton
+import com.chicoestudioso.listapp.ui.components.DictationTextField
 import com.chicoestudioso.listapp.ui.components.LinkifiedText
 import com.chicoestudioso.listapp.ui.components.QuickActionButton
 import com.chicoestudioso.listapp.ui.components.ThemeQuickButton
@@ -175,19 +174,13 @@ fun ReposScreen(
                             color = comic.muted
                         )
                         Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
+                        DictationTextField(
                             value = repoInput,
                             onValueChange = { repoInput = it },
                             label = { Text("Repositorio de GitHub") },
                             placeholder = { Text("https://github.com/usuario/repo") },
                             singleLine = true,
-                            trailingIcon = {
-                                DictationButton(
-                                    currentText = repoInput,
-                                    onTextChange = { repoInput = it },
-                                    fieldDescription = "Enlace del repositorio"
-                                )
-                            },
+                            fieldDescription = "Enlace del repositorio",
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(8.dp))

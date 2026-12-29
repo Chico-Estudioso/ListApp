@@ -182,7 +182,7 @@ fun RecipeEditorScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
+            DictationTextField(
                 value = title,
                 onValueChange = {
                     title = it
@@ -200,31 +200,16 @@ fun RecipeEditorScreen(
                 } else {
                     null
                 },
-                trailingIcon = {
-                    DictationButton(
-                        currentText = title,
-                        onTextChange = {
-                            title = it
-                            showTitleError = false
-                        },
-                        fieldDescription = "el título de la receta"
-                    )
-                },
+                fieldDescription = "el título de la receta",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
+            DictationTextField(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text("Descripción breve") },
-                trailingIcon = {
-                    DictationButton(
-                        currentText = description,
-                        onTextChange = { description = it },
-                        fieldDescription = "la descripción de la receta"
-                    )
-                },
+                fieldDescription = "la descripción de la receta",
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -298,17 +283,11 @@ fun RecipeEditorScreen(
 
             Text("Etiquetas", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                DictationTextField(
                     value = tagInput,
                     onValueChange = { tagInput = it },
                     label = { Text("Añadir etiqueta") },
-                    trailingIcon = {
-                        DictationButton(
-                            currentText = tagInput,
-                            onTextChange = { tagInput = it },
-                            fieldDescription = "la nueva etiqueta"
-                        )
-                    },
+                    fieldDescription = "la nueva etiqueta",
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -406,18 +385,12 @@ private fun EditableListSection(
     val comic = LocalComicColors.current
     Text(title, style = MaterialTheme.typography.titleMedium, color = comic.ink)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        DictationTextField(
             value = input,
             onValueChange = onInputChange,
             label = { Text(inputLabel) },
             placeholder = { Text(placeholder) },
-            trailingIcon = {
-                DictationButton(
-                    currentText = input,
-                    onTextChange = onInputChange,
-                    fieldDescription = inputLabel.lowercase()
-                )
-            },
+            fieldDescription = inputLabel.lowercase(),
             singleLine = true,
             modifier = Modifier.weight(1f)
         )
