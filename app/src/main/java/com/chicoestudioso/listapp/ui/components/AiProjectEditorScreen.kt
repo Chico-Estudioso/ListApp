@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -229,6 +230,7 @@ fun AiProjectEditorScreen(
         newAttachmentPaths.forEach { NoteFileStore.delete(it) }
         onBack()
     }
+    BackHandler(onBack = { discard() })
 
     fun startRecording() {
         val file = audioRecorder.start()
@@ -498,6 +500,7 @@ fun AiProjectEditorScreen(
                     label = { Text("Añadir etiqueta") },
                     fieldDescription = "la nueva etiqueta",
                     singleLine = true,
+                    autoCapitalize = false,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))

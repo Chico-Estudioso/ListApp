@@ -2,6 +2,7 @@ package com.chicoestudioso.listapp.ui
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -64,6 +65,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -193,6 +195,17 @@ fun MainScreen(
     val mealPlan by recipeViewModel.mealPlan.collectAsState()
 
     var tab by rememberSaveable { mutableStateOf(MainTab.GOALS) }
+    val tabHistory = remember { mutableStateListOf<MainTab>() }
+    val selectTab: (MainTab) -> Unit = { newTab ->
+        if (newTab != tab) {
+            tabHistory.add(tab)
+            if (tabHistory.size > 20) tabHistory.removeAt(0)
+            tab = newTab
+        }
+    }
+    BackHandler(enabled = tabHistory.isNotEmpty()) {
+        tab = tabHistory.removeAt(tabHistory.lastIndex)
+    }
     var filter by rememberSaveable { mutableStateOf(GoalFilter.ALL) }
     var categoryFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -246,7 +259,7 @@ fun MainScreen(
                 color = if (attachment != null) NoteColor.YELLOW else NoteColor.DEFAULT
             )
         )
-        tab = MainTab.NOTES
+        selectTab(MainTab.NOTES)
         Toast.makeText(
             context,
             if (attachment != null) "Nota creada con imagen" else "Nota creada",
@@ -265,7 +278,7 @@ fun MainScreen(
                         reminderAt = action.reminderAt
                     )
                 )
-                tab = MainTab.GOALS
+                selectTab(MainTab.GOALS)
                 Toast.makeText(
                     context,
                     if (action.reminderAt != null) {
@@ -373,7 +386,7 @@ fun MainScreen(
 
     LaunchedEffect(openReposRequest) {
         if (openReposRequest) {
-            tab = MainTab.REPOS
+            selectTab(MainTab.REPOS)
             onOpenReposHandled()
         }
     }
@@ -509,42 +522,42 @@ fun MainScreen(
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.GOALS,
-                    onClick = { tab = MainTab.GOALS },
+                    onClick = { selectTab(MainTab.GOALS) },
                     icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                     label = { Text(MainTab.GOALS.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.NOTES,
-                    onClick = { tab = MainTab.NOTES },
+                    onClick = { selectTab(MainTab.NOTES) },
                     icon = { Icon(Icons.Default.Edit, contentDescription = null) },
                     label = { Text(MainTab.NOTES.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.AI,
-                    onClick = { tab = MainTab.AI },
+                    onClick = { selectTab(MainTab.AI) },
                     icon = { Icon(Icons.Default.Build, contentDescription = null) },
                     label = { Text(MainTab.AI.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.RECIPES,
-                    onClick = { tab = MainTab.RECIPES },
+                    onClick = { selectTab(MainTab.RECIPES) },
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
                     label = { Text(MainTab.RECIPES.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.GUIDES,
-                    onClick = { tab = MainTab.GUIDES },
+                    onClick = { selectTab(MainTab.GUIDES) },
                     icon = { Icon(Icons.Default.Info, contentDescription = null) },
                     label = { Text(MainTab.GUIDES.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = itemColors
                 )
                 NavigationBarItem(
                     selected = tab == MainTab.REPOS,
-                    onClick = { tab = MainTab.REPOS },
+                    onClick = { selectTab(MainTab.REPOS) },
                     icon = {
                         BadgedBox(
                             badge = {
@@ -790,28 +803,28 @@ fun MainScreen(
             guides = guides,
             onOpenGoal = { goal ->
                 showGlobalSearch = false
-                tab = MainTab.GOALS
+                selectTab(MainTab.GOALS)
                 editing = goal
                 showEditor = true
             },
             onOpenNote = { note ->
                 showGlobalSearch = false
-                tab = MainTab.NOTES
+                selectTab(MainTab.NOTES)
                 pendingNoteId = note.id
             },
             onOpenProject = { project ->
                 showGlobalSearch = false
-                tab = MainTab.AI
+                selectTab(MainTab.AI)
                 pendingProjectId = project.id
             },
             onOpenRecipe = { recipe ->
                 showGlobalSearch = false
-                tab = MainTab.RECIPES
+                selectTab(MainTab.RECIPES)
                 pendingRecipeId = recipe.id
             },
             onOpenGuide = { guide ->
                 showGlobalSearch = false
-                tab = MainTab.GUIDES
+                selectTab(MainTab.GUIDES)
                 pendingGuideId = guide.id
             },
             onDismiss = { showGlobalSearch = false }

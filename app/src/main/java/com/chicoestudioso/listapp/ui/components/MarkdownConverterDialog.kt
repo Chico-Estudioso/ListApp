@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -27,7 +28,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.data.AutoCapitalize
 import com.chicoestudioso.listapp.data.TextToMarkdown
 import com.chicoestudioso.listapp.ui.theme.LocalComicColors
 
@@ -60,11 +63,14 @@ fun MarkdownConverterDialog(onDismiss: () -> Unit) {
                 OutlinedTextField(
                     value = input,
                     onValueChange = {
-                        input = it
+                        input = AutoCapitalize.apply(input, it)
                         copied = false
                     },
                     label = { Text("Texto original") },
                     placeholder = { Text("Pega aquí el texto que quieres convertir...") },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences
+                    ),
                     minLines = 5,
                     maxLines = 9,
                     modifier = Modifier.fillMaxWidth()

@@ -1,5 +1,6 @@
 package com.chicoestudioso.listapp.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,7 +45,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.chicoestudioso.listapp.data.AutoCapitalize
 import com.chicoestudioso.listapp.data.NoteAttachment
 import com.chicoestudioso.listapp.data.NoteFileStore
 import com.chicoestudioso.listapp.data.Recipe
@@ -97,6 +101,7 @@ fun RecipeEditorScreen(
         newCoverPath?.let { NoteFileStore.delete(it) }
         onBack()
     }
+    BackHandler(onBack = { cancel() })
 
     fun save() {
         if (title.isBlank()) {
@@ -224,9 +229,12 @@ fun RecipeEditorScreen(
                 )
                 OutlinedTextField(
                     value = difficulty,
-                    onValueChange = { difficulty = it },
+                    onValueChange = { difficulty = AutoCapitalize.apply(difficulty, it) },
                     label = { Text("Dificultad") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences
+                    ),
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -289,6 +297,7 @@ fun RecipeEditorScreen(
                     label = { Text("Añadir etiqueta") },
                     fieldDescription = "la nueva etiqueta",
                     singleLine = true,
+                    autoCapitalize = false,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(6.dp))

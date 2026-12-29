@@ -1,6 +1,7 @@
 package com.chicoestudioso.listapp.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -500,6 +501,7 @@ private fun GuideDetailScreen(
     onDelete: () -> Unit
 ) {
     val comic = LocalComicColors.current
+    BackHandler(onBack = onBack)
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
 
     Scaffold(
@@ -610,6 +612,7 @@ private fun GuideEditorScreen(
     onSave: (Guide) -> Unit
 ) {
     val comic = LocalComicColors.current
+    BackHandler(onBack = onCancel)
     var title by remember { mutableStateOf(guide.title) }
     var topic by remember { mutableStateOf(guide.topic) }
     var summary by remember { mutableStateOf(guide.summary) }

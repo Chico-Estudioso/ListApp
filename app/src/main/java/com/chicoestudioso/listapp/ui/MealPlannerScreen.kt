@@ -1,6 +1,7 @@
 package com.chicoestudioso.listapp.ui
 
 import android.content.ClipData
+import androidx.activity.compose.BackHandler
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
@@ -73,6 +74,7 @@ fun MealPlannerScreen(
     val weekDays = remember { MealPlanDates.weekDays() }
     var pickingDate by remember { mutableStateOf<String?>(null) }
     var pickerQuery by remember { mutableStateOf("") }
+    BackHandler(onBack = onBack)
 
     val recipeById = remember(recipes) { recipes.associateBy { it.id } }
     val planByDate = remember(mealPlan) { mealPlan.associateBy { it.date } }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chicoestudioso.listapp.repos.RepoNewsItem
@@ -180,6 +182,8 @@ fun ReposScreen(
                             label = { Text("Repositorio de GitHub") },
                             placeholder = { Text("https://github.com/usuario/repo") },
                             singleLine = true,
+                            autoCapitalize = false,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                             fieldDescription = "Enlace del repositorio",
                             modifier = Modifier.fillMaxWidth()
                         )

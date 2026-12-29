@@ -1,6 +1,7 @@
 package com.chicoestudioso.listapp.ui.components
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -181,6 +182,7 @@ fun NoteEditorScreen(
         newAttachmentPaths.forEach { NoteFileStore.delete(it) }
         onBack()
     }
+    BackHandler(onBack = { discard() })
 
     Scaffold(
         containerColor = Color.Transparent,
